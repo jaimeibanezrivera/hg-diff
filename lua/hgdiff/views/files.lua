@@ -4,6 +4,7 @@ local hg = require("hgdiff.hg")
 local buffers = require("hgdiff.buffers")
 local layout = require("hgdiff.layout")
 local icons = require("hgdiff.icons")
+local tree = require("hgdiff.tree")
 
 local M = {}
 
@@ -35,42 +36,8 @@ local function define_highlights()
     end
 end
 
--- Builds { name, path, dirs = { [name] = dir }, files = { { name, path, status } } }.
-local function build_tree(files)
-    local function new_dir(name, path)
-        return { name = name, path = path, dirs = {}, files = {} }
-    end
-
-    local root = new_dir("", "")
-    for _, file in ipairs(files) do
-        local parts = vim.split(file.path, "/", { plain = true })
-        local node, dir_path = root, nil
-        for i = 1, #parts - 1 do
-            dir_path = dir_path and (dir_path .. "/" .. parts[i]) or parts[i]
-            node.dirs[parts[i]] = node.dirs[parts[i]] or new_dir(parts[i], dir_path)
-            node = node.dirs[parts[i]]
-        end
-        table.insert(node.files, { name = parts[#parts], path = file.path, status = file.status })
-    end
-    return root
-end
-
--- Folds chains of directories that only contain one directory: src/ui/ instead of src/, ui/.
-local function compact(dir)
-    while #dir.files == 0 and vim.tbl_count(dir.dirs) == 1 do
-        local _, child = next(dir.dirs)
-        dir.name = dir.name .. "/" .. child.name
-        dir.path = child.path
-        dir.dirs, dir.files = child.dirs, child.files
-    end
-end
-
-local function by_name(a, b)
-    return a.name:lower() < b.name:lower()
-end
-
-local function title(session, files)
-    local source = session.source
+-- The winbar title: what is shown and how many tracked files it has.
+function M.title(source, show_untracked, files)
     local tracked = 0
     for _, file in ipairs(files) do
         if file.status ~= "?" then
@@ -80,7 +47,7 @@ local function title(session, files)
 
     local text = (source.rev and ("Commit " .. source.rev) or "Working copy") .. " (" .. tracked .. ")"
     if not source.rev then
-        if not session.show_untracked then
+        if not show_untracked then
             text = text .. " · u: show untracked"
         elseif #files > tracked then
             text = text .. " · " .. (#files - tracked) .. " untracked"
@@ -89,14 +56,12 @@ local function title(session, files)
     return text
 end
 
--- Draws the tree from session.files_data. Needs no hg call, so folding is instant.
-function M.draw(session)
-    local buf = session.bufs.files
-    if session.closed or not vim.api.nvim_buf_is_valid(buf) then
-        return
-    end
-    icons.refresh()
-    local files = session.files_data
+-- Turns a list of { status, path } into what the pane shows:
+--   lines   the text of each line
+--   rows    what Enter does on each line: { dir = path } or { file = path }
+--   marks   { row, from, to, group } ranges to colour
+-- `collapsed` is a set of directory paths that are folded.
+function M.build(files, collapsed)
     local lines, rows, marks = {}, {}, {}
 
     -- parts is a list of { text, highlight_group }.
@@ -114,60 +79,51 @@ function M.draw(session)
     end
 
     -- Every line starts with a two-column status gutter, so names stay aligned.
-    local function emit(node, depth)
-        local indent = string.rep("  ", depth)
-
-        local dirs = vim.tbl_values(node.dirs)
-        for _, dir in ipairs(dirs) do
-            compact(dir)
-        end
-        table.sort(dirs, by_name)
-        for _, dir in ipairs(dirs) do
-            local collapsed = session.collapsed[dir.path]
-            local icon, icon_hl = icons.directory(not collapsed)
+    for _, node in ipairs(tree.nodes(files, collapsed)) do
+        local indent = string.rep("  ", node.depth)
+        if node.kind == "dir" then
+            local icon, icon_hl = icons.directory(not node.collapsed)
             add_line({
                 { "  " .. indent },
                 { icon .. " ", icon_hl },
-                { dir.name .. "/", "HgdiffDirectory" },
-            }, { dir = dir.path })
-            if not collapsed then
-                emit(dir, depth + 1)
-            end
-        end
-
-        table.sort(node.files, by_name)
-        for _, file in ipairs(node.files) do
+                { node.name .. "/", "HgdiffDirectory" },
+            }, { dir = node.path })
+        else
             local parts = {
-                { file.status, STATUS_HIGHLIGHTS[file.status] },
+                { node.status, STATUS_HIGHLIGHTS[node.status] },
                 { " " .. indent },
             }
-            local icon, icon_hl = icons.file(file.name)
+            local icon, icon_hl = icons.file(node.name)
             if icon then
                 table.insert(parts, { icon .. " ", icon_hl })
             end
-            table.insert(parts, { file.name, file.status == "?" and "HgdiffStatusUntracked" or nil })
-            add_line(parts, { file = file.path })
+            table.insert(parts, { node.name, node.status == "?" and "HgdiffStatusUntracked" or nil })
+            add_line(parts, { file = node.path })
         end
     end
 
-    emit(build_tree(files), 0)
     if #lines == 0 then
         lines = { "No changes" }
     end
+    return lines, rows, marks
+end
+
+-- Draws the tree from session.files_data. Needs no hg call, so folding is instant.
+function M.draw(session)
+    local buf = session.bufs.files
+    if session.closed or not vim.api.nvim_buf_is_valid(buf) then
+        return
+    end
+    icons.refresh()
+
+    local lines, rows, marks = M.build(session.files_data, session.collapsed)
 
     local win = session.wins.files
     local cursor = vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_cursor(win) or nil
 
     session.file_rows = rows
-    buffers.set_lines(buf, lines)
-    vim.api.nvim_buf_clear_namespace(buf, NAMESPACE, 0, -1)
-    for _, mark in ipairs(marks) do
-        vim.api.nvim_buf_set_extmark(buf, NAMESPACE, mark[1] - 1, mark[2], {
-            end_col = mark[3],
-            hl_group = mark[4],
-        })
-    end
-    layout.set_title("files", title(session, files))
+    buffers.set_marked_lines(buf, NAMESPACE, lines, marks)
+    layout.set_title("files", M.title(session.source, session.show_untracked, session.files_data))
 
     if cursor then
         vim.api.nvim_win_set_cursor(win, { math.min(cursor[1], #lines), cursor[2] })
