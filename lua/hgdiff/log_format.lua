@@ -7,6 +7,9 @@
 -- author, the graph and the topic tag share the commit's colour (see hgdiff.colors).
 local colors = require("hgdiff.colors")
 local graph = require("hgdiff.graph")
+local text = require("hgdiff.text")
+
+local fit, pad = text.fit, text.pad
 
 local M = {}
 
@@ -17,19 +20,6 @@ M.MORE_LABEL = string.format("[Enter: load %d older commits]", M.PAGE_SIZE)
 -- Gap between the left-hand columns (revision, author) and the graph.
 local GAP = "  "
 local MAX_AUTHOR_WIDTH = 12
-
--- Shortens text to fit the pane width, ending with "…" when it is cut.
-local function fit(text, width)
-    if vim.fn.strdisplaywidth(text) <= width then
-        return text
-    end
-    return vim.fn.strcharpart(text, 0, math.max(width - 1, 0)) .. "…"
-end
-
--- Pads by display width (string.format pads by bytes).
-local function pad(text, width)
-    return text .. string.rep(" ", math.max(width - vim.fn.strdisplaywidth(text), 0))
-end
 
 -- One commit line, with the topic tag kept on the right.
 -- Returns the line and the byte ranges of its parts, for colouring:

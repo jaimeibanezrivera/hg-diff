@@ -21,7 +21,8 @@ copy or history.
 - All `hg` calls run asynchronously (`vim.system`), so the UI never blocks.
 - Per-revision data is cached; the log is paged and shows topics and authors.
 - The commit graph is coloured by lane, with the author and topic tag sharing the commit's colour (see below).
-- Changed files are shown as a foldable directory tree with coloured statuses and icons.
+- Changed files are shown as a foldable directory tree with coloured statuses and icons, and
+  the added and removed lines (`+12 -3`) of each file and, in total, of each directory.
 - Untracked files are scanned lazily and can be toggled on demand.
 - Plain splits: normal window movement and other plugins keep working.
 
@@ -55,6 +56,17 @@ Run `:HgDiff` (or `require("hgdiff").toggle()`) from inside a Mercurial reposito
 | `<CR>`  | Commits | Show the selected commit's files and diff |
 | `<CR>`  | Files   | Show a file's diff, or fold/unfold a directory |
 | `u`     | Files   | Toggle untracked files                    |
+
+### Line counts
+
+The Files pane shows `+N -M` at the right edge of each file and the totals on each directory
+line (also when it is folded). They come from one extra read-only `hg diff --git`, counted
+exactly, and appear a moment after the file list. Details:
+
+- Binary files show `bin` and are left out of the totals.
+- A pure rename has no changed lines, so it shows no numbers, just like its diff.
+- Untracked and missing files have no diff, so they show no numbers.
+- The numbers are re-laid out when you resize the window, as is the commit log.
 
 ### Configuration
 
@@ -128,6 +140,8 @@ require("hgdiff").toggle()
 | `HgdiffStatusMissing` | `WarningMsg` | Missing (`!`) files      |
 | `HgdiffStatusUntracked` | `Comment`  | Untracked files          |
 | `HgdiffDirectory`     | `Directory`  | Directories              |
+| `HgdiffDiffAdded` / `HgdiffDiffRemoved` | `Added` / `Removed` | The `+N` and `-N` line counts |
+| `HgdiffDiffBinary`    | `Comment`    | `bin`, shown for binary files |
 | `HgdiffFileIcon`      | `Normal`     | Generic file icon        |
 
 ### Statusline

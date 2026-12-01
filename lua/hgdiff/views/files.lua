@@ -5,6 +5,7 @@ local buffers = require("hgdiff.buffers")
 local layout = require("hgdiff.layout")
 local icons = require("hgdiff.icons")
 local tree = require("hgdiff.tree")
+local text_util = require("hgdiff.text")
 
 local M = {}
 
@@ -30,6 +31,9 @@ local function define_highlights()
         HgdiffStatusUntracked = "Comment",
         HgdiffDirectory = "Directory",
         HgdiffFileIcon = "Normal",
+        HgdiffDiffAdded = "Added",
+        HgdiffDiffRemoved = "Removed",
+        HgdiffDiffBinary = "Comment",
     }
     for group, target in pairs(links) do
         vim.api.nvim_set_hl(0, group, { link = target, default = true })
@@ -56,24 +60,87 @@ function M.title(source, show_untracked, files)
     return text
 end
 
+-- Added and removed lines summed for every directory that holds changed files.
+local function directory_totals(stats)
+    local totals = {}
+    for path, stat in pairs(stats) do
+        if not stat.binary then
+            local dir = path:match("^(.*)/[^/]*$")
+            while dir do
+                local total = totals[dir] or { added = 0, removed = 0 }
+                total.added = total.added + stat.added
+                total.removed = total.removed + stat.removed
+                totals[dir] = total
+                dir = dir:match("^(.*)/[^/]*$")
+            end
+        end
+    end
+    return totals
+end
+
+-- "+12 -3" as coloured parts, "bin" for a binary file, nil when there is nothing to show.
+local function stat_parts(stat)
+    if not stat then
+        return nil
+    end
+    if stat.binary then
+        return { { "bin", "HgdiffDiffBinary" } }
+    end
+    local parts = {}
+    if stat.added > 0 then
+        table.insert(parts, { "+" .. stat.added, "HgdiffDiffAdded" })
+    end
+    if stat.removed > 0 then
+        if #parts > 0 then
+            table.insert(parts, { " " })
+        end
+        table.insert(parts, { "-" .. stat.removed, "HgdiffDiffRemoved" })
+    end
+    return #parts > 0 and parts or nil
+end
+
 -- Turns a list of { status, path } into what the pane shows:
 --   lines   the text of each line
 --   rows    what Enter does on each line: { dir = path } or { file = path }
 --   marks   { row, from, to, group } ranges to colour
--- `collapsed` is a set of directory paths that are folded.
-function M.build(files, collapsed)
+-- `collapsed` is a set of directory paths that are folded. `stats` (optional) holds the added
+-- and removed lines per file from hg.diff_stats; with a `width` they are shown right-aligned,
+-- and directories show the totals of what they contain.
+function M.build(files, collapsed, stats, width)
     local lines, rows, marks = {}, {}, {}
+    local totals = stats and directory_totals(stats) or {}
 
-    -- parts is a list of { text, highlight_group }.
-    local function add_line(parts, row)
+    -- parts is a list of { text, highlight_group }; right is the same, kept at the right edge.
+    local function add_line(parts, row, right)
         local lnum = #lines + 1
         local text = ""
+        local first_mark = #marks + 1
         for _, part in ipairs(parts) do
             if part[2] and part[1] ~= "" then
                 table.insert(marks, { lnum, #text, #text + #part[1], part[2] })
             end
             text = text .. part[1]
         end
+
+        if right and width then
+            local right_width = 0
+            for _, part in ipairs(right) do
+                right_width = right_width + vim.fn.strdisplaywidth(part[1])
+            end
+            -- A long name gives way to the numbers; colours stay inside what is left of it.
+            local fitted = text_util.fit(text, width - right_width - 1)
+            for i = first_mark, #marks do
+                marks[i][3] = math.min(marks[i][3], #fitted)
+            end
+            text = fitted .. string.rep(" ", math.max(width - vim.fn.strdisplaywidth(fitted) - right_width, 1))
+            for _, part in ipairs(right) do
+                if part[2] then
+                    table.insert(marks, { lnum, #text, #text + #part[1], part[2] })
+                end
+                text = text .. part[1]
+            end
+        end
+
         lines[lnum] = text
         rows[lnum] = row
     end
@@ -87,7 +154,7 @@ function M.build(files, collapsed)
                 { "  " .. indent },
                 { icon .. " ", icon_hl },
                 { node.name .. "/", "HgdiffDirectory" },
-            }, { dir = node.path })
+            }, { dir = node.path }, stat_parts(totals[node.path]))
         else
             local parts = {
                 { node.status, STATUS_HIGHLIGHTS[node.status] },
@@ -98,7 +165,7 @@ function M.build(files, collapsed)
                 table.insert(parts, { icon .. " ", icon_hl })
             end
             table.insert(parts, { node.name, node.status == "?" and "HgdiffStatusUntracked" or nil })
-            add_line(parts, { file = node.path })
+            add_line(parts, { file = node.path }, stats and stat_parts(stats[node.path]) or nil)
         end
     end
 
@@ -116,9 +183,10 @@ function M.draw(session)
     end
     icons.refresh()
 
-    local lines, rows, marks = M.build(session.files_data, session.collapsed)
-
     local win = session.wins.files
+    local width = vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_width(win) or nil
+    local lines, rows, marks = M.build(session.files_data, session.collapsed, session.file_stats, width)
+
     local cursor = vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_cursor(win) or nil
 
     session.file_rows = rows
@@ -135,9 +203,11 @@ function M.render(session)
     local request = latest_request
     define_highlights()
     session.file_rows = {}
+    session.file_stats = nil
     buffers.set_lines(session.bufs.files, { "Loading..." })
 
     local source = session.source
+    local files_ready = false
     local function done(files, err)
         if session.closed or request ~= latest_request then
             return
@@ -147,8 +217,21 @@ function M.render(session)
             return
         end
         session.files_data = files
+        files_ready = true
         M.draw(session)
     end
+
+    -- The line counts arrive separately and may come before or after the file list. Without
+    -- them the tree is still complete, so a failure is not worth an error message.
+    hg.diff_stats(session.root, source, function(stats)
+        if session.closed or request ~= latest_request or not stats then
+            return
+        end
+        session.file_stats = stats
+        if files_ready then
+            M.draw(session)
+        end
+    end)
 
     if source.rev then
         hg.commit_files(session.root, source.rev, done)

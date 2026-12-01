@@ -145,6 +145,79 @@ function M.commit_details(root, rev, callback)
     end, callback)
 end
 
+-- The file name of a "diff --git a/X b/Y" header, given everything after "diff --git ".
+-- Both names are usually the same, which makes the split exact even with spaces in the name.
+local function git_header_path(rest)
+    local length = #rest
+    if (length - 5) % 2 == 0 then
+        local n = (length - 5) / 2
+        if rest:sub(3 + n, 5 + n) == " b/" and rest:sub(3, 2 + n) == rest:sub(6 + n) then
+            return rest:sub(3, 2 + n)
+        end
+    end
+    return rest:match("^a/.- b/(.+)$") or rest
+end
+
+-- Counts the added and removed lines of each file in a git-format diff:
+--   { ["src/a.lua"] = { added = 3, removed = 1 }, ["logo.png"] = { binary = true } }
+-- Only lines inside hunks count, so a removed line that reads "-- note" (shown as
+-- "--- note") is not mistaken for a file header.
+function M.parse_diff_stats(text)
+    local stats = {}
+    local current, path, in_hunk = nil, nil, false
+
+    for line in vim.gsplit(text, "\n", { plain = true }) do
+        if vim.startswith(line, "diff --git ") then
+            path = git_header_path(line:sub(#"diff --git " + 1))
+            current = { added = 0, removed = 0 }
+            stats[path] = current
+            in_hunk = false
+        elseif current then
+            if in_hunk then
+                local first = line:sub(1, 1)
+                if first == "+" then
+                    current.added = current.added + 1
+                elseif first == "-" then
+                    current.removed = current.removed + 1
+                end
+            elseif vim.startswith(line, "@@") then
+                in_hunk = true
+            elseif vim.startswith(line, "rename to ") or vim.startswith(line, "copy to ") then
+                -- The header can be ambiguous for a rename, so trust this line instead.
+                stats[path] = nil
+                path = line:match("^%a+ to (.+)$")
+                stats[path] = current
+            elseif line == "GIT binary patch" or vim.startswith(line, "Binary file") then
+                current.added, current.removed, current.binary = nil, nil, true
+            end
+        end
+    end
+    return stats
+end
+
+-- Added and removed lines per file for a source ({ rev = "123" } or {} for the working copy).
+-- Commits never change, so their stats are cached.
+function M.diff_stats(root, source, callback)
+    local function fetch(done)
+        local args = { "diff", "--git" }
+        if source.rev then
+            vim.list_extend(args, { "-c", tostring(source.rev) })
+        end
+        run(root, args, function(out, err)
+            if not out then
+                return done(nil, err)
+            end
+            done(M.parse_diff_stats(out))
+        end)
+    end
+
+    if source.rev then
+        cached("stats:" .. source.rev, fetch, callback)
+    else
+        fetch(callback)
+    end
+end
+
 -- Unified git-style diff. source is { rev = "123" } or {} for the working copy.
 -- path is optional and limits the diff to one file.
 function M.diff(root, source, path, callback)
