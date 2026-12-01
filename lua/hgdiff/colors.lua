@@ -9,23 +9,24 @@
 -- keep them for the rest of the session so loading older commits never reshuffles them.
 local M = {}
 
--- Kept clear of grey, which is reserved for neutral and secret commits.
+-- Kept clear of grey, which is reserved for neutral and secret commits. Each colour has a
+-- variant for dark and for light backgrounds, all with enough contrast to read as text.
 local PALETTE = {
-    { name = "HgdiffLogPurple", fg = "#af5fd7", ctermfg = 141 },
-    { name = "HgdiffLogLightBlue", fg = "#87d7ff", ctermfg = 117 },
-    { name = "HgdiffLogDarkBlue", fg = "#3a6ea5", ctermfg = 25 },
-    { name = "HgdiffLogOrange", fg = "#ff9f1c", ctermfg = 214 },
-    { name = "HgdiffLogMagenta", fg = "#d65d9a", ctermfg = 169 },
-    { name = "HgdiffLogTeal", fg = "#2ec4b6", ctermfg = 43 },
-    { name = "HgdiffLogGold", fg = "#e9c46a", ctermfg = 221 },
-    { name = "HgdiffLogBrown", fg = "#bc6c25", ctermfg = 166 },
-    { name = "HgdiffLogCyan", fg = "#4cc9f0", ctermfg = 81 },
-    { name = "HgdiffLogViolet", fg = "#7b2cbf", ctermfg = 98 },
-    { name = "HgdiffLogPink", fg = "#f72585", ctermfg = 205 },
-    { name = "HgdiffLogIndigo", fg = "#4361ee", ctermfg = 63 },
-    { name = "HgdiffLogLavender", fg = "#c77dff", ctermfg = 177 },
-    { name = "HgdiffLogSky", fg = "#00b4d8", ctermfg = 38 },
-    { name = "HgdiffLogCoral", fg = "#ee6c4d", ctermfg = 209 },
+    { name = "HgdiffLogPurple", dark = "#af5fd7", light = "#8e3fb5", ctermfg = 134 },
+    { name = "HgdiffLogLightBlue", dark = "#87d7ff", light = "#1976b8", ctermfg = 117 },
+    { name = "HgdiffLogDarkBlue", dark = "#5b8fd0", light = "#1d4e89", ctermfg = 68 },
+    { name = "HgdiffLogOrange", dark = "#ff9f1c", light = "#b85600", ctermfg = 214 },
+    { name = "HgdiffLogMagenta", dark = "#d65d9a", light = "#b02f74", ctermfg = 169 },
+    { name = "HgdiffLogTeal", dark = "#2ec4b6", light = "#0f766e", ctermfg = 43 },
+    { name = "HgdiffLogGold", dark = "#e9c46a", light = "#7a5f00", ctermfg = 221 },
+    { name = "HgdiffLogBrown", dark = "#cf8040", light = "#8c4a0f", ctermfg = 172 },
+    { name = "HgdiffLogCyan", dark = "#4cc9f0", light = "#00708f", ctermfg = 81 },
+    { name = "HgdiffLogViolet", dark = "#9b6ae0", light = "#5a189a", ctermfg = 98 },
+    { name = "HgdiffLogPink", dark = "#f72585", light = "#c9185d", ctermfg = 205 },
+    { name = "HgdiffLogIndigo", dark = "#7088f5", light = "#2f3fbf", ctermfg = 69 },
+    { name = "HgdiffLogLavender", dark = "#c77dff", light = "#7a52c7", ctermfg = 177 },
+    { name = "HgdiffLogSky", dark = "#00b4d8", light = "#006f9c", ctermfg = 38 },
+    { name = "HgdiffLogCoral", dark = "#ee6c4d", light = "#c2411f", ctermfg = 209 },
 }
 
 -- Extra colours generated after the palette runs out, then everything wraps around.
@@ -58,12 +59,13 @@ local function generated_name(index)
     return "HgdiffLogGenerated" .. index
 end
 
--- Defines the highlight groups. Everything uses `default`, so a colourscheme or the user
--- can override any of them.
-function M.define()
+-- Defines the highlight groups for the current 'background'. They use `default`, so a
+-- colourscheme or the user can override any of them. With `force` they replace whatever is
+-- there, which is needed when 'background' changes under groups that are already defined.
+function M.define(force)
     local dark = vim.o.background ~= "light"
     local function set(name, fg, ctermfg)
-        vim.api.nvim_set_hl(0, name, { fg = fg, ctermfg = ctermfg, default = true })
+        vim.api.nvim_set_hl(0, name, { fg = fg, ctermfg = ctermfg, default = not force })
     end
 
     set("HgdiffLogSecret", dark and "#7c6f64" or "#8a8a8a", 8)
@@ -75,10 +77,11 @@ function M.define()
     vim.api.nvim_set_hl(0, "HgdiffLogGraph", { link = "Comment", default = true })
 
     for _, color in ipairs(PALETTE) do
-        set(color.name, color.fg, color.ctermfg)
+        set(color.name, dark and color.dark or color.light, color.ctermfg)
     end
+    local lightness = dark and 0.55 or 0.38
     for i = 1, GENERATED do
-        set(generated_name(i), hsl_to_hex(generated_hue(i), 0.72, 0.55))
+        set(generated_name(i), hsl_to_hex(generated_hue(i), 0.72, lightness))
     end
 end
 
@@ -118,9 +121,21 @@ function M.for_commit(state, entry)
     return colour_for(state, "branch:" .. entry.branch)
 end
 
+local augroup = vim.api.nvim_create_augroup("hgdiff_colors", { clear = true })
 vim.api.nvim_create_autocmd("ColorScheme", {
-    group = vim.api.nvim_create_augroup("hgdiff_colors", { clear = true }),
-    callback = M.define,
+    group = augroup,
+    callback = function()
+        M.define()
+    end,
+})
+-- A colour that was overridden has to be overridden again after this, as with any
+-- colourscheme change.
+vim.api.nvim_create_autocmd("OptionSet", {
+    group = augroup,
+    pattern = "background",
+    callback = function()
+        M.define(true)
+    end,
 })
 
 return M

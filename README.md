@@ -90,8 +90,22 @@ little, while topics and branches already group commits by purpose.
 
 Topics and branches take colours from a palette (`HgdiffLogPurple`, `HgdiffLogOrange`, ...)
 in the order they first appear, and keep them while hgdiff is open.
-Lanes whose commit is not on the loaded page use `HgdiffLogGraph`. All groups are defined
-with `default`, so you can override any of them in your colourscheme or config.
+Lanes whose commit is not on the loaded page use `HgdiffLogGraph`.
+
+Every colour has a variant for dark and for light backgrounds, chosen from `'background'`, and
+they switch when it changes. All groups are defined with `default`, so you can override any of
+them in your colourscheme, or in a `ColorScheme` autocommand in your config:
+
+```lua
+vim.api.nvim_create_autocmd("ColorScheme", {
+  callback = function()
+    vim.api.nvim_set_hl(0, "HgdiffLogNeutral", { fg = "#ffffff" })
+  end,
+})
+```
+
+Changing `'background'` itself redefines the colours, so an override has to be applied again
+afterwards; running it from `OptionSet` for `background` does that.
 
 ### Lua API
 
