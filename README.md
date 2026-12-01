@@ -5,9 +5,9 @@ working-copy files, commit log, diff and commit message side by side in a dedica
 It only shows changes and never modifies your repository.
 
 ```
-┌ Files ──────────┬ Diff ─────────────────────────┐
-│ M lua/foo.lua   │ @@ -1,4 +1,5 @@               │
-│ A lua/bar.lua   │ -old line                     │
+┌ Working copy (3)┬ Diff ─────────────────────────┐
+│   lua/          │ @@ -1,4 +1,5 @@               │
+│ M   foo.lua     │ -old line                     │
 ├ Commits ────────┤ +new line                     │
 │ @ 1234 topic …  ├ Message ──────────────────────┤
 │ o 1233 …        │ 1a2b3c4d5e6f  alice  2026-…   │
@@ -17,6 +17,7 @@ It only shows changes and never modifies your repository.
 
 - All `hg` calls run asynchronously (`vim.system`), so the UI never blocks.
 - Per-revision data is cached; the log is paged and shows topics and authors.
+- Changed files are shown as a foldable directory tree with coloured statuses and icons.
 - Untracked files are scanned lazily and can be toggled on demand.
 - Plain splits: normal window movement and other plugins keep working.
 
@@ -48,8 +49,20 @@ Run `:HgDiff` (or `require("hgdiff").toggle()`) from inside a Mercurial reposito
 | `<Tab>` | any     | Focus next pane (files → commits → diff → message) |
 | `q`     | any     | Close hgdiff                              |
 | `<CR>`  | Commits | Show the selected commit's files and diff |
-| `<CR>`  | Files   | Show the diff for the selected file       |
+| `<CR>`  | Files   | Show a file's diff, or fold/unfold a directory |
 | `u`     | Files   | Toggle untracked files                    |
+
+### Configuration
+
+```lua
+require("hgdiff").setup({
+  icons = true, -- Nerd Font icons in the files pane; false for plain text
+})
+```
+
+Per-filetype icons are used when [nvim-web-devicons](https://github.com/nvim-tree/nvim-web-devicons)
+or [mini.icons](https://github.com/nvim-mini/mini.icons) is installed. Without either, generic
+file and folder glyphs are used, which only need a Nerd Font.
 
 ### Lua API
 
@@ -65,6 +78,11 @@ require("hgdiff").toggle()
 | --------------------- | ------------ | ------------------------ |
 | `HgdiffTitleActive`   | `Title`      | Focused pane's winbar    |
 | `HgdiffTitleInactive` | `Comment`    | Unfocused panes' winbars |
+| `HgdiffStatusModified` / `Added` / `Removed` | `Changed` / `Added` / `Removed` | Status letters in the files pane |
+| `HgdiffStatusMissing` | `WarningMsg` | Missing (`!`) files      |
+| `HgdiffStatusUntracked` | `Comment`  | Untracked files          |
+| `HgdiffDirectory`     | `Directory`  | Directories              |
+| `HgdiffFileIcon`      | `Normal`     | Generic file icon        |
 
 ### Statusline
 

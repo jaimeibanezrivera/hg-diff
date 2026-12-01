@@ -16,12 +16,22 @@ local function define_highlights()
 end
 
 local function set_titles(focused)
+    active.focused = focused
     for _, name in ipairs(PANES) do
         local win = active.wins[name]
         if vim.api.nvim_win_is_valid(win) then
             local group = name == focused and "HgdiffTitleActive" or "HgdiffTitleInactive"
-            vim.wo[win].winbar = string.format("%%#%s# %s %%*", group, TITLES[name])
+            local text = (active.titles[name] or TITLES[name]):gsub("%%", "%%%%")
+            vim.wo[win].winbar = string.format("%%#%s# %s %%*", group, text)
         end
+    end
+end
+
+-- Replaces a pane's winbar title, e.g. "Commit 577 (3)" for the files pane.
+function M.set_title(pane, text)
+    if active then
+        active.titles[pane] = text
+        set_titles(active.focused)
     end
 end
 
@@ -60,6 +70,7 @@ function M.create(bufs)
     active = {
         tab = tab,
         wins = wins,
+        titles = {},
         saved = { laststatus = vim.o.laststatus, fillchars = vim.o.fillchars },
     }
 

@@ -6,8 +6,11 @@ local log_view = require("hgdiff.views.log")
 local files_view = require("hgdiff.views.files")
 local diff_view = require("hgdiff.views.diff")
 local message_view = require("hgdiff.views.message")
+local config = require("hgdiff.config")
 
 local M = {}
+
+M.setup = config.setup
 
 local session = nil
 
@@ -53,7 +56,7 @@ local function map_pane_keys()
 
     vim.keymap.set("n", "<CR>", function()
         files_view.select(session)
-    end, { buffer = session.bufs.files, desc = "hgdiff: select file" })
+    end, { buffer = session.bufs.files, desc = "hgdiff: show file diff / fold directory" })
 
     vim.keymap.set("n", "u", function()
         session.show_untracked = not session.show_untracked
@@ -79,6 +82,8 @@ local function create_session(root)
         show_untracked = false,
         log_rows = {},
         file_rows = {},
+        files_data = {},
+        collapsed = {},
         actions = actions,
     }
 
