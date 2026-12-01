@@ -5,11 +5,15 @@ local M = {}
 -- Commit contents never change, so per-revision results are cached.
 local cache = {}
 
+-- HGPLAIN turns off user aliases and defaults that would change the output we parse, and
+-- HGENCODING keeps it UTF-8 whatever the locale is.
+local ENV = { HGPLAIN = "1", HGENCODING = "UTF-8" }
+
 local function run(root, args, callback)
     local cmd = { "hg", "--cwd", root, "--config", "ui.color=never" }
     vim.list_extend(cmd, args)
 
-    vim.system(cmd, { text = true, env = { HGPLAIN = "1" } }, function(result)
+    local function on_exit(result)
         vim.schedule(function()
             if result.code ~= 0 then
                 callback(nil, vim.trim(result.stderr or "unknown hg error"))
@@ -17,7 +21,19 @@ local function run(root, args, callback)
                 callback(result.stdout or "")
             end
         end)
-    end)
+    end
+
+    -- vim.system throws when hg cannot be started (for example it left the PATH).
+    local ok, err = pcall(vim.system, cmd, { text = true, env = ENV }, on_exit)
+    if not ok then
+        vim.schedule(function()
+            callback(nil, "could not run hg: " .. tostring(err))
+        end)
+    end
+end
+
+function M.is_available()
+    return vim.fn.executable("hg") == 1
 end
 
 local function cached(key, fetch, callback)
@@ -80,6 +96,12 @@ end
 -- Connector lines are only kept when they carry branch info ("|\\").
 function M.log(root, limit, callback)
     run(root, {
+        -- The graph is parsed by character, so use the default node and lane characters
+        -- even when the user's hgrc changes them.
+        "--config", "ui.graphnodetemplate={graphnode}",
+        "--config", "experimental.graphstyle.parent=|",
+        "--config", "experimental.graphstyle.grandparent=:",
+        "--config", "experimental.graphstyle.missing=~",
         "log", "-G", "-l", tostring(limit),
         "-T", "{rev}\t{author|user}\t{topic}\t{phase}\t{branch}\t{desc|firstline}\n",
     }, function(out, err)

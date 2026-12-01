@@ -92,6 +92,10 @@ end
 -- Draws the tree from session.files_data. Needs no hg call, so folding is instant.
 function M.draw(session)
     local buf = session.bufs.files
+    if session.closed or not vim.api.nvim_buf_is_valid(buf) then
+        return
+    end
+    icons.refresh()
     local files = session.files_data
     local lines, rows, marks = {}, {}, {}
 
@@ -179,7 +183,7 @@ function M.render(session)
 
     local source = session.source
     local function done(files, err)
-        if request ~= latest_request then
+        if session.closed or request ~= latest_request then
             return
         end
         if not files then

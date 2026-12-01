@@ -18,7 +18,7 @@ function M.render(session, path)
     buffers.set_lines(session.bufs.diff, { "Loading..." })
 
     hg.diff(session.root, session.source, path, function(out, err)
-        if request ~= latest_request then
+        if session.closed or request ~= latest_request then
             return
         end
         if not out then

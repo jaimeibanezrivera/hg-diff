@@ -25,6 +25,11 @@ local function resolve_provider()
     return provider
 end
 
+-- Forget the lookup, so an icon plugin that was loaded since is found. Called once per draw.
+function M.refresh()
+    provider = nil
+end
+
 function M.file(name)
     if not config.options.icons then
         return nil

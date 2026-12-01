@@ -16,6 +16,9 @@ local PAGE_SIZE = 50
 local MORE_LABEL = "[Enter: load 50 older commits]"
 local NAMESPACE = vim.api.nvim_create_namespace("hgdiff_log")
 
+-- Each render gets a number; answers to older requests are ignored.
+local latest_request = 0
+
 -- Shortens text to fit the pane width, ending with "…" when it is cut.
 local function fit(text, width)
     if vim.fn.strdisplaywidth(text) <= width then
@@ -66,14 +69,19 @@ local function width_of(win)
 end
 
 function M.render(session)
+    latest_request = latest_request + 1
+    local request = latest_request
     colors.define()
     session.log_limit = session.log_limit or PAGE_SIZE
     local win = session.wins.log
     local width = width_of(win)
     -- Keep the cursor where it was: the old lines stay visible until the new page arrives.
-    local cursor = vim.api.nvim_win_get_cursor(win)
+    local cursor = vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_cursor(win) or { 1, 0 }
 
     hg.log(session.root, session.log_limit, function(entries, err)
+        if session.closed or request ~= latest_request then
+            return
+        end
         if not entries then
             vim.notify("hgdiff: " .. err, vim.log.levels.ERROR)
             return

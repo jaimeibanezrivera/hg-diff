@@ -26,7 +26,7 @@ function M.render(session)
 
     buffers.set_lines(buf, { "Loading..." })
     hg.commit_details(session.root, rev, function(details, err)
-        if request ~= latest_request then
+        if session.closed or request ~= latest_request then
             return
         end
         if not details then

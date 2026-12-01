@@ -2,7 +2,8 @@
 
 A read-only [Mercurial](https://www.mercurial-scm.org/) diff viewer for Neovim:
 working-copy files, commit log, diff and commit message side by side in a dedicated tab.
-It only shows changes and never modifies your repository.
+It only runs read-only `hg` commands (`status`, `log`, `diff`) and never changes your working
+copy or history.
 
 ```
 ┌ Working copy (3)┬ Diff ─────────────────────────┐

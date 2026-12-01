@@ -13,6 +13,7 @@ local M = {}
 M.setup = config.setup
 
 local session = nil
+local augroup = vim.api.nvim_create_augroup("hgdiff_session", { clear = true })
 
 local function is_open()
     return session ~= nil and vim.api.nvim_tabpage_is_valid(session.tab)
@@ -92,15 +93,46 @@ local function create_session(root)
         map_common_keys(buf)
     end
     map_pane_keys()
+
+    -- The tab can be closed in ways other than q (:tabclose, :q on the last window, ...),
+    -- and the global options hgdiff changed must be restored whichever way it happens.
+    vim.api.nvim_create_autocmd("TabClosed", {
+        group = augroup,
+        callback = function()
+            if session and not vim.api.nvim_tabpage_is_valid(session.tab) then
+                M.close()
+            end
+        end,
+    })
+end
+
+-- Repository of the current file, or of the working directory when the file is not in one.
+local function find_root()
+    local name = vim.api.nvim_buf_get_name(0)
+    if name ~= "" then
+        local root = hg.root(vim.fs.dirname(name))
+        if root then
+            return root
+        end
+    end
+    return hg.root(vim.fn.getcwd())
 end
 
 function M.open()
+    if session and not is_open() then
+        M.close()
+    end
     if is_open() then
         vim.api.nvim_set_current_tabpage(session.tab)
         return
     end
 
-    local root = hg.root(vim.fn.getcwd())
+    if not hg.is_available() then
+        vim.notify("hgdiff: the hg executable was not found in PATH", vim.log.levels.ERROR)
+        return
+    end
+
+    local root = find_root()
     if not root then
         vim.notify("hgdiff: not inside a Mercurial repository", vim.log.levels.WARN)
         return
@@ -114,11 +146,16 @@ function M.open()
     vim.api.nvim_set_current_win(session.wins.files)
 end
 
+-- The single teardown path: also reached from TabClosed, so it must cope with the tab
+-- already being gone. Marking the session closed makes answers still on their way be dropped.
 function M.close()
-    if is_open() then
-        layout.close(session.tab)
-    end
+    local closing = session
     session = nil
+    vim.api.nvim_clear_autocmds({ group = augroup })
+    if closing then
+        closing.closed = true
+        layout.close(closing.tab)
+    end
 end
 
 -- Opens hgdiff, or closes it when already inside its tab.
