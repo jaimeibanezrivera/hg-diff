@@ -22,7 +22,7 @@ jobs:
         # The oldest Neovim the plugin supports, and the current stable release.
         nvim: [v0.10.0, stable]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: rhysd/action-setup-vim@v1
         with:
