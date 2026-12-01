@@ -203,6 +203,56 @@ describe("diff", function()
     end)
 end)
 
+describe("diff stats", function()
+    it("counts what a commit changed, per file", function()
+        local stats = await(function(cb)
+            hg.diff_stats(root, { rev = "1" }, cb)
+        end)
+        eq({
+            ["src/components/ui/button.js"] = { added = 1, removed = 0 },
+            ["src/components/ui/card.css"] = { added = 1, removed = 0 },
+            ["src/main.lua"] = { added = 1, removed = 0 },
+        }, stats)
+    end)
+
+    it("counts the working copy, including removed files and leaving out missing ones", function()
+        local stats = await(function(cb)
+            hg.diff_stats(root, {}, cb)
+        end)
+        eq({
+            ["docs/guide/index.md"] = { added = 0, removed = 1 },
+            ["docs/my notes.md"] = { added = 1, removed = 0 },
+            ["src/lib/added.lua"] = { added = 1, removed = 0 },
+            ["src/main.lua"] = { added = 1, removed = 0 },
+        }, stats)
+    end)
+
+    it("gives a rename no changed lines, under the new name", function()
+        local stats = await(function(cb)
+            hg.diff_stats(root, { rev = "2" }, cb)
+        end)
+        eq({ ["docs/guide/index.md"] = { added = 0, removed = 0 } }, stats)
+    end)
+
+    it("gives the same answer when a commit is asked for twice", function()
+        local first = await(function(cb)
+            hg.diff_stats(root, { rev = "1" }, cb)
+        end)
+        local second = await(function(cb)
+            hg.diff_stats(root, { rev = "1" }, cb)
+        end)
+        eq(first, second)
+    end)
+
+    it("reports an unknown revision as an error", function()
+        local stats, err = await(function(cb)
+            hg.diff_stats(root, { rev = "999" }, cb)
+        end)
+        eq(nil, stats)
+        truthy(type(err) == "string" and err ~= "")
+    end)
+end)
+
 describe("failures", function()
     it("returns a message instead of throwing when the directory is not a repository", function()
         local out, err = await(function(cb)

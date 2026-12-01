@@ -85,6 +85,7 @@ local function create_session(root)
         log_colors = require("hgdiff.colors").new_state(),
         file_rows = {},
         files_data = {},
+        file_stats = nil,
         collapsed = {},
         actions = actions,
     }
@@ -93,6 +94,23 @@ local function create_session(root)
         map_common_keys(buf)
     end
     map_pane_keys()
+
+    -- The log and the files pane lay their text out for their width, so redraw on a resize.
+    vim.api.nvim_create_autocmd("WinResized", {
+        group = augroup,
+        callback = function()
+            if not session then
+                return
+            end
+            local resized = vim.v.event.windows or {}
+            if vim.tbl_contains(resized, session.wins.files) then
+                files_view.draw(session)
+            end
+            if vim.tbl_contains(resized, session.wins.log) then
+                log_view.draw(session)
+            end
+        end,
+    })
 
     -- The tab can be closed in ways other than q (:tabclose, :q on the last window, ...),
     -- and the global options hgdiff changed must be restored whichever way it happens.
