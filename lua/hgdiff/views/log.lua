@@ -7,8 +7,9 @@ local buffers = require("hgdiff.buffers")
 local M = {}
 
 local WORKING_LABEL = "@  Working copy"
--- Gap between the revision column and the graph.
-local REV_GAP = "  "
+-- Gap between the left-hand columns (revision, author) and the graph.
+local GAP = "  "
+local MAX_AUTHOR_WIDTH = 12
 local PAGE_SIZE = 50
 local MORE_LABEL = "[Enter: load 50 older commits]"
 local TOPIC_NAMESPACE = vim.api.nvim_create_namespace("hgdiff_log_topics")
@@ -21,12 +22,15 @@ local function fit(text, width)
     return vim.fn.strcharpart(text, 0, math.max(width - 1, 0)) .. "…"
 end
 
--- "731603  o  jaime    message ........ [topic]", with the topic kept on the right.
--- The revision sits in a fixed-width column on the left, before the graph.
+-- "731603  jaime    o  message ........ [topic]", with the topic kept on the right.
+-- Revision and author sit in fixed-width columns on the left, before the graph.
 -- Returns the line and the byte column where the topic starts (nil without a topic).
-local function format_commit(entry, width, rev_width)
+local function format_commit(entry, width, cols)
+    local author = fit(entry.author, cols.author)
+    -- %-Ns pads by bytes, so pad by display width instead.
+    author = author .. string.rep(" ", cols.author - vim.fn.strdisplaywidth(author))
     local left = string.format(
-        "%-" .. rev_width .. "s%s%s%-8s %s", entry.rev, REV_GAP, entry.graph, entry.author, entry.desc
+        "%-" .. cols.rev .. "s%s%s%s%s%s", entry.rev, GAP, author, GAP, entry.graph, entry.desc
     )
     if entry.topic == "" then
         return fit(left, width), nil
@@ -55,16 +59,18 @@ function M.render(session)
             return
         end
 
-        local rev_width = 0
+        local cols = { rev = 0, author = 0 }
         for _, entry in ipairs(entries) do
             if entry.rev then
-                rev_width = math.max(rev_width, #entry.rev)
+                cols.rev = math.max(cols.rev, #entry.rev)
+                cols.author = math.min(math.max(cols.author, vim.fn.strdisplaywidth(entry.author)), MAX_AUTHOR_WIDTH)
             end
         end
-        -- Lines without a revision are indented to keep the graph aligned.
-        local blank_rev = string.rep(" ", rev_width) .. REV_GAP
+        -- Lines without a commit are indented by the width of the left columns,
+        -- which keeps the graph aligned.
+        local blank = string.rep(" ", cols.rev + #GAP + cols.author + #GAP)
 
-        local lines = { blank_rev .. WORKING_LABEL }
+        local lines = { blank .. WORKING_LABEL }
         -- rows[i] tells what selecting line i means: { rev = ... }, { more = true }, or {} for the working copy.
         local rows = { [1] = {} }
         local topics = {}
@@ -72,7 +78,7 @@ function M.render(session)
 
         for _, entry in ipairs(entries) do
             if entry.rev then
-                local line, topic_col = format_commit(entry, width, rev_width)
+                local line, topic_col = format_commit(entry, width, cols)
                 table.insert(lines, line)
                 rows[#lines] = { rev = entry.rev }
                 commits = commits + 1
@@ -80,7 +86,7 @@ function M.render(session)
                     table.insert(topics, { row = #lines - 1, col = topic_col })
                 end
             else
-                table.insert(lines, blank_rev .. entry.text)
+                table.insert(lines, blank .. entry.text)
             end
         end
 
