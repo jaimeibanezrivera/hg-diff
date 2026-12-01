@@ -17,8 +17,8 @@ It only shows changes and never modifies your repository.
 
 - All `hg` calls run asynchronously (`vim.system`), so the UI never blocks.
 - Per-revision data is cached; the log is paged and shows topics and authors.
-- Commits are coloured by phase, branch and topic (see below).
-- Commits are coloured by phase, branch and topic (see below).
+- The commit graph is coloured by lane, with revision, author and topic in their own colours (see below).
+- The commit graph is coloured by lane, with revision, author and topic in their own colours (see below).
 - Changed files are shown as a foldable directory tree with coloured statuses and icons.
 - Untracked files are scanned lazily and can be toggled on demand.
 - Plain splits: normal window movement and other plugins keep working.
@@ -68,19 +68,31 @@ file and folder glyphs are used, which only need a Nerd Font.
 
 ### Commit colours
 
-Each commit line is coloured by what the commit is:
+Each part of a commit line has its own colour:
 
-| Commit                   | Colour               | Highlight group     |
-| ------------------------ | -------------------- | ------------------- |
-| Draft                    | red                  | `HgdiffLogDraft`    |
-| Secret                   | grey                 | `HgdiffLogSecret`   |
-| Public, `default` branch | green                | `HgdiffLogPublic`   |
-| Topic                    | one colour per topic | `HgdiffLog<Colour>` |
+| Part                          | Colour                                  |
+| ----------------------------- | --------------------------------------- |
+| Revision                      | dim (`HgdiffLogRev`)                    |
+| Author                        | one colour per person                   |
+| Graph (nodes, lanes, merges)  | by commit, see below                    |
+| `[topic]` tag                 | same as the commit's graph colour       |
+| Checked-out commit (`@`)      | revision and message in bold (`HgdiffLogCurrent`) |
+| Working copy line             | bold (`HgdiffLogCurrent`)               |
+
+The graph colour of a commit, and of the lane it continues on, depends on what it is:
+
+| Commit                   | Colour                | Highlight group     |
+| ------------------------ | --------------------- | ------------------- |
+| Draft                    | red                   | `HgdiffLogDraft`    |
+| Secret                   | dim grey              | `HgdiffLogSecret`   |
+| Public, `default` branch | neutral light grey    | `HgdiffLogPublic`   |
+| Topic                    | one colour per topic  | `HgdiffLog<Colour>` |
 | Public, other branch     | one colour per branch | `HgdiffLog<Colour>` |
 
-Topics and branches take colours from a palette (`HgdiffLogPurple`, `HgdiffLogOrange`, ...) in
-the order they first appear, and keep them while hgdiff is open. All groups are defined with
-`default`, so you can override any of them in your colourscheme or config.
+Authors, topics and branches take colours from a palette (`HgdiffLogPurple`,
+`HgdiffLogOrange`, ...) in the order they first appear, and keep them while hgdiff is open.
+Lanes whose commit is not on the loaded page use `HgdiffLogGraph`. All groups are defined
+with `default`, so you can override any of them in your colourscheme or config.
 
 ### Lua API
 

@@ -4,6 +4,7 @@
 local hg = require("hgdiff.hg")
 local buffers = require("hgdiff.buffers")
 local colors = require("hgdiff.colors")
+local graph = require("hgdiff.graph")
 
 local M = {}
 
@@ -23,23 +24,41 @@ local function fit(text, width)
     return vim.fn.strcharpart(text, 0, math.max(width - 1, 0)) .. "…"
 end
 
+-- Pads by display width (string.format pads by bytes).
+local function pad(text, width)
+    return text .. string.rep(" ", math.max(width - vim.fn.strdisplaywidth(text), 0))
+end
+
 -- "731603  jaime    o  message ........ [topic]", with the topic kept on the right.
 -- Revision and author sit in fixed-width columns on the left, before the graph.
+-- Returns the line and the byte ranges of its parts, for colouring:
+--   { rev = {from, to}, author = {from, to}, graph_from = n, message = {from, to}, tag = {from, to} }
 local function format_commit(entry, width, cols)
+    local rev = pad(entry.rev, cols.rev)
     local author = fit(entry.author, cols.author)
-    -- %-Ns pads by bytes, so pad by display width instead.
-    author = author .. string.rep(" ", cols.author - vim.fn.strdisplaywidth(author))
-    local left = string.format(
-        "%-" .. cols.rev .. "s%s%s%s%s%s", entry.rev, GAP, author, GAP, entry.graph, entry.desc
-    )
+    local author_from = #rev + #GAP
+    local prefix = rev .. GAP .. pad(author, cols.author) .. GAP
+    local message_from = #prefix + #entry.graph
+    local left = prefix .. entry.graph .. entry.desc
+
+    local parts = {
+        rev = { 0, #entry.rev },
+        author = { author_from, author_from + #author },
+        graph_from = #prefix,
+    }
+
     if entry.topic == "" then
-        return fit(left, width)
+        left = fit(left, width)
+        parts.message = { message_from, #left }
+        return left, parts
     end
 
     local tag = "[" .. entry.topic .. "]"
     left = fit(left, width - vim.fn.strdisplaywidth(tag) - 1)
     local gap = math.max(width - vim.fn.strdisplaywidth(left) - vim.fn.strdisplaywidth(tag), 1)
-    return left .. string.rep(" ", gap) .. tag
+    parts.message = { message_from, #left }
+    parts.tag = { #left + gap, #left + gap + #tag }
+    return left .. string.rep(" ", gap) .. tag, parts
 end
 
 local function width_of(win)
@@ -74,17 +93,46 @@ function M.render(session)
         local lines = { blank .. WORKING_LABEL }
         -- rows[i] tells what selecting line i means: { rev = ... }, { more = true }, or {} for the working copy.
         local rows = { [1] = {} }
-        local line_colors = {}
         local commits = 0
 
+        -- marks are { row, from, to, group } byte ranges to colour once the lines are set.
+        local marks = {}
+        local function mark(row, range, group)
+            table.insert(marks, { row, range[1], range[2], group })
+        end
+        local function mark_graph(row, offset, graph_ranges)
+            for _, range in ipairs(graph_ranges) do
+                mark(row, { offset + range[1], offset + range[2] }, range[3])
+            end
+        end
+
+        -- The working copy line is bold, like the checked-out commit below.
+        mark(1, { #blank, #lines[1] }, "HgdiffLogCurrent")
+
+        local lanes = graph.new()
         for _, entry in ipairs(entries) do
             if entry.rev then
-                table.insert(lines, format_commit(entry, width, cols))
-                rows[#lines] = { rev = entry.rev }
+                local line, parts = format_commit(entry, width, cols)
+                table.insert(lines, line)
+                local row = #lines
+                rows[row] = { rev = entry.rev }
                 commits = commits + 1
-                line_colors[#lines] = colors.for_commit(session.log_colors, entry)
+
+                local group = colors.for_commit(session.log_colors, entry)
+                mark(row, parts.rev, "HgdiffLogRev")
+                mark(row, parts.author, colors.for_author(session.log_colors, entry.author))
+                mark_graph(row, parts.graph_from, lanes:commit(entry.graph, group))
+                if parts.tag then
+                    mark(row, parts.tag, group)
+                end
+                -- "@" marks the checked-out commit.
+                if entry.graph:find("@", 1, true) then
+                    mark(row, parts.rev, "HgdiffLogCurrent")
+                    mark(row, parts.message, "HgdiffLogCurrent")
+                end
             else
                 table.insert(lines, blank .. entry.text)
+                mark_graph(#lines, #blank, lanes:connector(entry.text))
             end
         end
 
@@ -100,12 +148,12 @@ function M.render(session)
         buffers.set_lines(buf, lines)
 
         vim.api.nvim_buf_clear_namespace(buf, NAMESPACE, 0, -1)
-        for row, group in pairs(line_colors) do
-            vim.api.nvim_buf_set_extmark(buf, NAMESPACE, row - 1, 0, {
-                end_row = row - 1,
-                end_col = #lines[row],
-                hl_group = group,
-            })
+        for _, m in ipairs(marks) do
+            local row, from, to, group = m[1], m[2], m[3], m[4]
+            to = math.min(to, #lines[row])
+            if from < to then
+                vim.api.nvim_buf_set_extmark(buf, NAMESPACE, row - 1, from, { end_col = to, hl_group = group })
+            end
         end
 
         if vim.api.nvim_win_is_valid(win) then

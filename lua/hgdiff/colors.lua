@@ -1,11 +1,13 @@
--- Colours for the commit log. A commit's whole line is coloured by what it is:
+-- Colours for the commit log. A commit's graph and topic tag are coloured by what it is:
 --   topic commits         one colour per topic
---   secret commits        grey
+--   secret commits        dim grey
 --   draft commits         red
---   public default        green
+--   public default        neutral light grey
 --   public other branches one colour per branch
--- Topics and branches take colours from a palette in the order they are first seen, and
--- keep them for the rest of the session so loading older commits never reshuffles them.
+-- Each author also gets a colour of their own.
+-- Topics, branches and authors take colours from a palette in the order they are first
+-- seen, and keep them for the rest of the session so loading older commits never reshuffles
+-- them.
 local M = {}
 
 -- Red, green and grey are reserved for phases, so none of these are close to them.
@@ -65,9 +67,14 @@ function M.define()
         vim.api.nvim_set_hl(0, name, { fg = fg, ctermfg = ctermfg, default = true })
     end
 
-    set("HgdiffLogSecret", dark and "#7c6f64" or "#000000", dark and 8 or 0)
+    set("HgdiffLogSecret", dark and "#7c6f64" or "#8a8a8a", 8)
     set("HgdiffLogDraft", "#e03131", 1)
-    set("HgdiffLogPublic", "#2f9e44", 2)
+    -- Neutral on purpose: most commits are public on default, so they should not stand out.
+    set("HgdiffLogPublic", dark and "#b4b4b4" or "#555555", dark and 250 or 240)
+    vim.api.nvim_set_hl(0, "HgdiffLogCurrent", { bold = true, default = true })
+    -- Revision numbers, and lanes whose commit is not on the loaded page.
+    vim.api.nvim_set_hl(0, "HgdiffLogRev", { link = "Comment", default = true })
+    vim.api.nvim_set_hl(0, "HgdiffLogGraph", { link = "Comment", default = true })
 
     for _, color in ipairs(PALETTE) do
         set(color.name, color.fg, color.ctermfg)
@@ -86,17 +93,29 @@ local function palette_group(index)
     return generated_name(index - #PALETTE)
 end
 
--- state is { map = {}, count = 0 }, kept for the session.
-local function colour_for(state, key)
-    if not state.map[key] then
-        state.count = state.count + 1
-        state.map[key] = palette_group(state.count)
+-- bucket is { map = {}, count = 0 }, kept for the session.
+local function colour_for(bucket, key)
+    if not bucket.map[key] then
+        bucket.count = bucket.count + 1
+        bucket.map[key] = palette_group(bucket.count)
     end
-    return state.map[key]
+    return bucket.map[key]
 end
 
+-- Authors start further into the palette, so the first people and the first topics do not
+-- get the same colours.
+local AUTHOR_OFFSET = 7
+
 function M.new_state()
-    return { map = {}, count = 0 }
+    return {
+        map = {},
+        count = 0,
+        authors = { map = {}, count = AUTHOR_OFFSET },
+    }
+end
+
+function M.for_author(state, name)
+    return colour_for(state.authors, name)
 end
 
 -- Highlight group for a log entry { topic, phase, branch }.
