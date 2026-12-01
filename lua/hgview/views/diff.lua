@@ -33,7 +33,7 @@ function M.render(session, path)
     vim.list_extend(lines, body)
 
     buffers.set_lines(session.bufs.diff, lines)
-    vim.bo[session.bufs.diff].filetype = "diff"
+    vim.bo[session.bufs.diff].syntax = "diff"
 end
 
 return M

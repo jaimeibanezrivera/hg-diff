@@ -8,21 +8,13 @@ local diff_view = require("hgview.views.diff")
 
 local M = {}
 
-local config = {
-    log_limit = 50,
-}
-
 local session = nil
-
-function M.setup(opts)
-    config = vim.tbl_extend("force", config, opts or {})
-end
 
 local function is_open()
     return session ~= nil and vim.api.nvim_tabpage_is_valid(session.tab)
 end
 
--- Moves focus to the next pane in files -> log -> diff order.
+-- Tab moves focus to the next pane: files -> commits -> diff -> files.
 local function cycle_focus(current_win)
     local order = { session.wins.files, session.wins.log, session.wins.diff }
     for i, win in ipairs(order) do
@@ -52,44 +44,10 @@ function actions.select_file(path)
     diff_view.render(session, path)
 end
 
-local function create_session(root)
-    local wins = layout.create()
-
-    session = {
-        root = root,
-        tab = wins.tab,
-        config = config,
-        wins = wins,
-        bufs = {
-            log = buffers.scratch("hgview-log"),
-            files = buffers.scratch("hgview-files"),
-            diff = buffers.scratch("diff"),
-        },
-        source = {},
-        show_untracked = false,
-        actions = actions,
-    }
-
-    vim.api.nvim_win_set_buf(wins.log, session.bufs.log)
-    for _, win in pairs(wins) do
-        if type(win) == "number" and win ~= wins.tab then
-            vim.wo[win].number = false
-            vim.wo[win].relativenumber = false
-            vim.wo[win].signcolumn = "no"
-        end
-    end
-    vim.wo[wins.log].wrap = false
-    vim.api.nvim_win_set_buf(wins.files, session.bufs.files)
-    vim.api.nvim_win_set_buf(wins.diff, session.bufs.diff)
-
-    for _, buf in pairs(session.bufs) do
-        map_common_keys(buf)
-    end
-
+local function map_pane_keys()
     vim.keymap.set("n", "<CR>", function()
         log_view.select(session)
     end, { buffer = session.bufs.log, desc = "hgview: select commit" })
-
 
     vim.keymap.set("n", "<CR>", function()
         files_view.select(session)
@@ -99,6 +57,30 @@ local function create_session(root)
         session.show_untracked = not session.show_untracked
         files_view.render(session)
     end, { buffer = session.bufs.files, desc = "hgview: toggle untracked files" })
+end
+
+local function create_session(root)
+    local bufs = {
+        log = buffers.scratch("hgview-log"),
+        files = buffers.scratch("hgview-files"),
+        diff = buffers.scratch("hgview-diff"),
+    }
+    local wins = layout.create(bufs)
+
+    session = {
+        root = root,
+        tab = wins.tab,
+        wins = wins,
+        bufs = bufs,
+        source = {},
+        show_untracked = false,
+        actions = actions,
+    }
+
+    for _, buf in pairs(bufs) do
+        map_common_keys(buf)
+    end
+    map_pane_keys()
 end
 
 function M.open()

@@ -6,9 +6,10 @@ local buffers = require("hgview.buffers")
 local M = {}
 
 local WORKING_LABEL = "@  Working copy"
+local LOG_LIMIT = 50
 
 function M.render(session)
-    local entries, err = hg.log(session.root, session.config.log_limit)
+    local entries, err = hg.log(session.root, LOG_LIMIT)
     if not entries then
         vim.notify("hgview: " .. err, vim.log.levels.ERROR)
         return
