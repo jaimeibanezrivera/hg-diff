@@ -7,6 +7,8 @@ local buffers = require("hgdiff.buffers")
 local M = {}
 
 local WORKING_LABEL = "@  Working copy"
+-- Gap between the revision column and the graph.
+local REV_GAP = "  "
 local PAGE_SIZE = 50
 local MORE_LABEL = "[Enter: load 50 older commits]"
 local TOPIC_NAMESPACE = vim.api.nvim_create_namespace("hgdiff_log_topics")
@@ -19,10 +21,13 @@ local function fit(text, width)
     return vim.fn.strcharpart(text, 0, math.max(width - 1, 0)) .. "…"
 end
 
--- "o  731603  jaime    message ........ [topic]", with the topic kept on the right.
+-- "731603  o  jaime    message ........ [topic]", with the topic kept on the right.
+-- The revision sits in a fixed-width column on the left, before the graph.
 -- Returns the line and the byte column where the topic starts (nil without a topic).
-local function format_commit(entry, width)
-    local left = string.format("%s%s  %-8s %s", entry.graph, entry.rev, entry.author, entry.desc)
+local function format_commit(entry, width, rev_width)
+    local left = string.format(
+        "%-" .. rev_width .. "s%s%s%-8s %s", entry.rev, REV_GAP, entry.graph, entry.author, entry.desc
+    )
     if entry.topic == "" then
         return fit(left, width), nil
     end
@@ -50,7 +55,16 @@ function M.render(session)
             return
         end
 
-        local lines = { WORKING_LABEL }
+        local rev_width = 0
+        for _, entry in ipairs(entries) do
+            if entry.rev then
+                rev_width = math.max(rev_width, #entry.rev)
+            end
+        end
+        -- Lines without a revision are indented to keep the graph aligned.
+        local blank_rev = string.rep(" ", rev_width) .. REV_GAP
+
+        local lines = { blank_rev .. WORKING_LABEL }
         -- rows[i] tells what selecting line i means: { rev = ... }, { more = true }, or {} for the working copy.
         local rows = { [1] = {} }
         local topics = {}
@@ -58,7 +72,7 @@ function M.render(session)
 
         for _, entry in ipairs(entries) do
             if entry.rev then
-                local line, topic_col = format_commit(entry, width)
+                local line, topic_col = format_commit(entry, width, rev_width)
                 table.insert(lines, line)
                 rows[#lines] = { rev = entry.rev }
                 commits = commits + 1
@@ -66,7 +80,7 @@ function M.render(session)
                     table.insert(topics, { row = #lines - 1, col = topic_col })
                 end
             else
-                table.insert(lines, entry.text)
+                table.insert(lines, blank_rev .. entry.text)
             end
         end
 
