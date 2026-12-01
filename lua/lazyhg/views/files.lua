@@ -1,6 +1,6 @@
 -- Top-left pane: files changed in the selected source (working copy or a revision).
-local hg = require("hgview.hg")
-local buffers = require("hgview.buffers")
+local hg = require("lazyhg.hg")
+local buffers = require("lazyhg.buffers")
 
 local M = {}
 
@@ -63,7 +63,7 @@ function M.render(session)
             return
         end
         if not files then
-            vim.notify("hgview: " .. err, vim.log.levels.ERROR)
+            vim.notify("lazyhg: " .. err, vim.log.levels.ERROR)
             return
         end
 

@@ -1,4 +1,4 @@
-# hgview.nvim
+# lazyhg.nvim
 
 A lazygit-style [Mercurial](https://www.mercurial-scm.org/) view for Neovim:
 working-copy files, commit log and diff side by side in a dedicated tab.
@@ -29,22 +29,22 @@ working-copy files, commit log and diff side by side in a dedicated tab.
 
 ```lua
 {
-  "<user>/hgview.nvim",
-  cmd = "Hgview",
+  "<user>/lazyhg.nvim",
+  cmd = "LazyHg",
   keys = {
-    { "<leader>hv", function() require("hgview").toggle() end, desc = "Mercurial view (hgview)" },
+    { "<leader>hv", function() require("lazyhg").toggle() end, desc = "Mercurial view (lazyhg)" },
   },
 }
 ```
 
 ## Usage
 
-Run `:Hgview` (or `require("hgview").toggle()`) from inside a Mercurial repository.
+Run `:LazyHg` (or `require("lazyhg").toggle()`) from inside a Mercurial repository.
 
 | Key     | Pane    | Action                                    |
 | ------- | ------- | ----------------------------------------- |
 | `<Tab>` | any     | Focus next pane (files → commits → diff)  |
-| `q`     | any     | Close hgview                              |
+| `q`     | any     | Close lazyhg                              |
 | `<CR>`  | Commits | Show the selected commit's files and diff |
 | `<CR>`  | Files   | Show the diff for the selected file       |
 | `u`     | Files   | Toggle untracked files                    |
@@ -52,27 +52,27 @@ Run `:Hgview` (or `require("hgview").toggle()`) from inside a Mercurial reposito
 ### Lua API
 
 ```lua
-require("hgview").open()
-require("hgview").close()
-require("hgview").toggle()
+require("lazyhg").open()
+require("lazyhg").close()
+require("lazyhg").toggle()
 ```
 
 ### Highlights
 
 | Group                 | Default link | Used for                 |
 | --------------------- | ------------ | ------------------------ |
-| `HgviewTitleActive`   | `Title`      | Focused pane's winbar    |
-| `HgviewTitleInactive` | `Comment`    | Unfocused panes' winbars |
+| `LazyhgTitleActive`   | `Title`      | Focused pane's winbar    |
+| `LazyhgTitleInactive` | `Comment`    | Unfocused panes' winbars |
 
 ### Statusline
 
 The panes draw their titles in the winbar. If you use lualine, hide its
-statusline there via the buffer filetypes `hgview-files`, `hgview-log` and
-`hgview-diff`:
+statusline there via the buffer filetypes `lazyhg-files`, `lazyhg-log` and
+`lazyhg-diff`:
 
 ```lua
 require("lualine").setup({
-  options = { disabled_filetypes = { statusline = { "hgview-files", "hgview-log", "hgview-diff" } } },
+  options = { disabled_filetypes = { statusline = { "lazyhg-files", "lazyhg-log", "lazyhg-diff" } } },
 })
 ```
 

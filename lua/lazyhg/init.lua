@@ -1,10 +1,10 @@
 -- Entry point. Owns the session state and wires the panes together.
-local hg = require("hgview.hg")
-local layout = require("hgview.layout")
-local buffers = require("hgview.buffers")
-local log_view = require("hgview.views.log")
-local files_view = require("hgview.views.files")
-local diff_view = require("hgview.views.diff")
+local hg = require("lazyhg.hg")
+local layout = require("lazyhg.layout")
+local buffers = require("lazyhg.buffers")
+local log_view = require("lazyhg.views.log")
+local files_view = require("lazyhg.views.files")
+local diff_view = require("lazyhg.views.diff")
 
 local M = {}
 
@@ -26,10 +26,10 @@ local function cycle_focus(current_win)
 end
 
 local function map_common_keys(buf)
-    vim.keymap.set("n", "q", M.close, { buffer = buf, desc = "Close hgview" })
+    vim.keymap.set("n", "q", M.close, { buffer = buf, desc = "Close lazyhg" })
     vim.keymap.set("n", "<Tab>", function()
         cycle_focus(vim.api.nvim_get_current_win())
-    end, { buffer = buf, desc = "Next hgview pane" })
+    end, { buffer = buf, desc = "Next lazyhg pane" })
 end
 
 local actions = {}
@@ -47,23 +47,23 @@ end
 local function map_pane_keys()
     vim.keymap.set("n", "<CR>", function()
         log_view.select(session)
-    end, { buffer = session.bufs.log, desc = "hgview: select commit" })
+    end, { buffer = session.bufs.log, desc = "lazyhg: select commit" })
 
     vim.keymap.set("n", "<CR>", function()
         files_view.select(session)
-    end, { buffer = session.bufs.files, desc = "hgview: select file" })
+    end, { buffer = session.bufs.files, desc = "lazyhg: select file" })
 
     vim.keymap.set("n", "u", function()
         session.show_untracked = not session.show_untracked
         files_view.render(session)
-    end, { buffer = session.bufs.files, desc = "hgview: toggle untracked files" })
+    end, { buffer = session.bufs.files, desc = "lazyhg: toggle untracked files" })
 end
 
 local function create_session(root)
     local bufs = {
-        log = buffers.scratch("hgview-log"),
-        files = buffers.scratch("hgview-files"),
-        diff = buffers.scratch("hgview-diff"),
+        log = buffers.scratch("lazyhg-log"),
+        files = buffers.scratch("lazyhg-files"),
+        diff = buffers.scratch("lazyhg-diff"),
     }
     local wins = layout.create(bufs)
 
@@ -93,7 +93,7 @@ function M.open()
 
     local root = hg.root(vim.fn.getcwd())
     if not root then
-        vim.notify("hgview: not inside a Mercurial repository", vim.log.levels.WARN)
+        vim.notify("lazyhg: not inside a Mercurial repository", vim.log.levels.WARN)
         return
     end
 
@@ -111,7 +111,7 @@ function M.close()
     session = nil
 end
 
--- Opens hgview, or closes it when already inside its tab.
+-- Opens lazyhg, or closes it when already inside its tab.
 function M.toggle()
     if is_open() and vim.api.nvim_get_current_tabpage() == session.tab then
         M.close()

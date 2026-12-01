@@ -1,15 +1,15 @@
 -- Bottom-left pane: the Mercurial graph log, loaded one page at a time.
 -- Enter selects a commit (or the working copy) and shows it in the diff pane.
 -- Enter on the footer line loads the next page of older commits.
-local hg = require("hgview.hg")
-local buffers = require("hgview.buffers")
+local hg = require("lazyhg.hg")
+local buffers = require("lazyhg.buffers")
 
 local M = {}
 
 local WORKING_LABEL = "@  Working copy"
 local PAGE_SIZE = 50
 local MORE_LABEL = "[Enter: load 50 older commits]"
-local TOPIC_NAMESPACE = vim.api.nvim_create_namespace("hgview_log_topics")
+local TOPIC_NAMESPACE = vim.api.nvim_create_namespace("lazyhg_log_topics")
 
 -- Shortens text to fit the pane width, ending with "…" when it is cut.
 local function fit(text, width)
@@ -46,7 +46,7 @@ function M.render(session)
 
     hg.log(session.root, session.log_limit, function(entries, err)
         if not entries then
-            vim.notify("hgview: " .. err, vim.log.levels.ERROR)
+            vim.notify("lazyhg: " .. err, vim.log.levels.ERROR)
             return
         end
 
