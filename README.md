@@ -29,7 +29,7 @@ working-copy files, commit log and diff side by side in a dedicated tab.
 
 ```lua
 {
-  "<user>/lazyhg.nvim",
+  "jaimeibanezrivera/lazyhg.nvim",
   cmd = "LazyHg",
   keys = {
     { "<leader>hv", function() require("lazyhg").toggle() end, desc = "Mercurial view (lazyhg)" },
