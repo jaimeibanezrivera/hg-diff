@@ -4,6 +4,9 @@ local buffers = require("hgview.buffers")
 
 local M = {}
 
+-- Each render gets a number; answers to older requests are ignored.
+local latest_request = 0
+
 local function title(source)
     if source.rev then
         return "Commit " .. source.rev
@@ -11,20 +14,16 @@ local function title(source)
     return "Working copy"
 end
 
-function M.render(session)
-    local files, err
-    if session.source.rev then
-        files, err = hg.commit_files(session.root, session.source.rev)
-    else
-        files, err = hg.working_files(session.root)
+local function build_lines(source, files, show_untracked)
+    local lines = {}
+    -- rows[i] is the file path shown on line i (nil for headers and placeholders).
+    local rows = {}
+
+    local function add_file(file)
+        table.insert(lines, string.format("%s %s", file.status, file.path))
+        rows[#lines] = file.path
     end
 
-    if not files then
-        vim.notify("hgview: " .. err, vim.log.levels.ERROR)
-        return
-    end
-
-    -- Tracked changes first; untracked files go at the bottom.
     local tracked, untracked = {}, {}
     for _, file in ipairs(files) do
         if file.status == "?" then
@@ -34,31 +33,50 @@ function M.render(session)
         end
     end
 
-    local lines = { title(session.source) .. " (" .. #tracked .. ")" }
-    -- rows[i] is the file path shown on line i (nil for headers and placeholders).
-    local rows = {}
-
-    local function add_file(file)
-        table.insert(lines, string.format("%s %s", file.status, file.path))
-        rows[#lines] = file.path
-    end
-
+    table.insert(lines, title(source) .. " (" .. #tracked .. ")")
     for _, file in ipairs(tracked) do
         add_file(file)
     end
 
-    if #untracked > 0 then
-        if session.show_untracked then
+    -- Untracked files go at the bottom. They are only fetched when shown.
+    if not source.rev then
+        if show_untracked then
             for _, file in ipairs(untracked) do
                 add_file(file)
             end
         else
-            table.insert(lines, string.format("[%d untracked hidden, u to show]", #untracked))
+            table.insert(lines, "[untracked hidden, u to show]")
         end
     end
 
-    session.file_rows = rows
-    buffers.set_lines(session.bufs.files, lines)
+    return lines, rows
+end
+
+function M.render(session)
+    latest_request = latest_request + 1
+    local request = latest_request
+    buffers.set_lines(session.bufs.files, { "Loading..." })
+
+    local source = session.source
+    local function done(files, err)
+        if request ~= latest_request then
+            return
+        end
+        if not files then
+            vim.notify("hgview: " .. err, vim.log.levels.ERROR)
+            return
+        end
+
+        local lines, rows = build_lines(source, files, session.show_untracked)
+        session.file_rows = rows
+        buffers.set_lines(session.bufs.files, lines)
+    end
+
+    if source.rev then
+        hg.commit_files(session.root, source.rev, done)
+    else
+        hg.working_files(session.root, session.show_untracked, done)
+    end
 end
 
 -- <CR> on a file line: show its diff.

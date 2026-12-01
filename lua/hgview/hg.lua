@@ -1,15 +1,35 @@
--- Data layer: runs the hg CLI and returns plain Lua tables. No UI code here.
+-- Data layer: runs the hg CLI asynchronously and hands plain Lua data to a callback.
+-- Every function takes a callback(result, err) and never blocks the UI.
 local M = {}
 
-local function run(root, args)
+-- Commit contents never change, so per-revision results are cached.
+local cache = {}
+
+local function run(root, args, callback)
     local cmd = { "hg", "--cwd", root, "--config", "ui.color=never" }
     vim.list_extend(cmd, args)
 
-    local result = vim.system(cmd, { text = true, env = { HGPLAIN = "1" } }):wait()
-    if result.code ~= 0 then
-        return nil, vim.trim(result.stderr or "unknown hg error")
+    vim.system(cmd, { text = true, env = { HGPLAIN = "1" } }, function(result)
+        vim.schedule(function()
+            if result.code ~= 0 then
+                callback(nil, vim.trim(result.stderr or "unknown hg error"))
+            else
+                callback(result.stdout or "")
+            end
+        end)
+    end)
+end
+
+local function cached(key, fetch, callback)
+    if cache[key] then
+        return callback(cache[key])
     end
-    return result.stdout or "", nil
+    fetch(function(value, err)
+        if value then
+            cache[key] = value
+        end
+        callback(value, err)
+    end)
 end
 
 -- Returns the repository root for a path, or nil if it is not inside Mercurial.
@@ -29,64 +49,74 @@ local function parse_status(stdout)
     return entries
 end
 
--- Files with uncommitted changes in the working copy.
-function M.working_files(root)
-    local out, err = run(root, { "status" })
-    if not out then
-        return nil, err
-    end
-    return parse_status(out), nil
+-- Files with uncommitted changes in the working copy. Untracked files are only
+-- included when asked for, because finding them is the slow part on big repos.
+function M.working_files(root, include_untracked, callback)
+    local args = include_untracked and { "status" } or { "status", "-mard" }
+    run(root, args, function(out, err)
+        if not out then
+            return callback(nil, err)
+        end
+        callback(parse_status(out))
+    end)
 end
 
 -- Files touched by a given revision.
-function M.commit_files(root, rev)
-    local out, err = run(root, { "status", "--change", tostring(rev) })
-    if not out then
-        return nil, err
-    end
-    return parse_status(out), nil
+function M.commit_files(root, rev, callback)
+    cached("files:" .. rev, function(done)
+        run(root, { "status", "--change", tostring(rev) }, function(out, err)
+            if not out then
+                return done(nil, err)
+            end
+            done(parse_status(out))
+        end)
+    end, callback)
 end
 
--- Compact graph lines of the log: "o  731603  message". Each entry is
--- { text = "...", rev = "731603" or nil }. Plain connector lines ("|") are dropped
--- to keep the list short; merge lines ("|\\") are kept so the graph stays readable.
-function M.log(root, limit)
-    local out, err = run(root, {
+-- Graph of the log. Each entry is either a commit
+--   { rev = "731603", graph = "o  ", author = "jaime", topic = "", desc = "message" }
+-- or a plain connector line such as "|" (rev = nil, text = "|").
+-- Connector lines are only kept when they carry branch info ("|\\").
+function M.log(root, limit, callback)
+    run(root, {
         "log", "-G", "-l", tostring(limit),
-        "-T", "{rev}\t{desc|firstline}\n",
-    })
-    if not out then
-        return nil, err
-    end
-
-    local entries = {}
-    for line in out:gmatch("[^\n]+") do
-        local graph, rev, desc = line:match("^(.-)(%d+)\t(.*)$")
-        if rev then
-            local text = string.format("%s%s  %s", graph, rev, desc)
-            table.insert(entries, { text = text, rev = rev })
-        elseif not line:match("^[| ]+$") then
-            table.insert(entries, { text = line, rev = nil })
+        "-T", "{rev}\t{author|user}\t{topic}\t{desc|firstline}\n",
+    }, function(out, err)
+        if not out then
+            return callback(nil, err)
         end
-    end
-    return entries, nil
+
+        local entries = {}
+        for line in out:gmatch("[^\n]+") do
+            local graph, rev, author, topic, desc = line:match("^(.-)(%d+)\t([^\t]*)\t([^\t]*)\t(.*)$")
+            if rev then
+                table.insert(entries, { rev = rev, graph = graph, author = author, topic = topic, desc = desc })
+            elseif not line:match("^[| ]+$") then
+                table.insert(entries, { text = line })
+            end
+        end
+        callback(entries)
+    end)
 end
 
 -- Full details of one revision as a list of lines (node, author, date, message).
-function M.commit_details(root, rev)
-    local out, err = run(root, {
-        "log", "-r", tostring(rev),
-        "-T", "{node|short}\n{author}\n{date|isodate}\n\n{desc}\n",
-    })
-    if not out then
-        return nil, err
-    end
-    return vim.split(vim.trim(out), "\n", { plain = true }), nil
+function M.commit_details(root, rev, callback)
+    cached("details:" .. rev, function(done)
+        run(root, {
+            "log", "-r", tostring(rev),
+            "-T", "{node|short}\n{author}\n{date|isodate}\n\n{desc}\n",
+        }, function(out, err)
+            if not out then
+                return done(nil, err)
+            end
+            done(vim.split(vim.trim(out), "\n", { plain = true }))
+        end)
+    end, callback)
 end
 
 -- Unified git-style diff. source is { rev = "123" } or {} for the working copy.
 -- path is optional and limits the diff to one file.
-function M.diff(root, source, path)
+function M.diff(root, source, path, callback)
     local args = { "diff", "--git" }
     if source.rev then
         vim.list_extend(args, { "-c", tostring(source.rev) })
@@ -94,7 +124,7 @@ function M.diff(root, source, path)
     if path then
         vim.list_extend(args, { "--", path })
     end
-    return run(root, args)
+    run(root, args, callback)
 end
 
 return M

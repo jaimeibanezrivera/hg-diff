@@ -74,6 +74,8 @@ local function create_session(root)
         bufs = bufs,
         source = {},
         show_untracked = false,
+        log_rows = {},
+        file_rows = {},
         actions = actions,
     }
 
