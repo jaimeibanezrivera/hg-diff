@@ -140,6 +140,20 @@ require("lualine").setup({
 })
 ```
 
+## Development
+
+```sh
+make test               # unit tests and integration tests against a real repository
+make test SPEC=graph    # only the specs whose file name contains "graph"
+make repo DIR=/tmp/try  # build a small test repository to try hgdiff by hand
+```
+
+The tests need Neovim 0.10+ and `hg`, and have no other dependencies. The test repository
+(`scripts/make-test-repo.sh`) has four authors, a named branch and a merge, a rename, public,
+draft and secret commits, nested directories, and a working copy with modified, added,
+removed, missing and untracked files. Set `HGDIFF_TOPIC_EXTENSION` to the path of the evolve
+`topic` extension to add topic commits.
+
 ## License
 
 MIT
