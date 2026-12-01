@@ -1,5 +1,7 @@
 # hgdiff.nvim
 
+[![test](https://github.com/jaimeibanezrivera/hg-diff/actions/workflows/test.yml/badge.svg)](https://github.com/jaimeibanezrivera/hg-diff/actions/workflows/test.yml)
+
 A read-only [Mercurial](https://www.mercurial-scm.org/) diff viewer for Neovim:
 working-copy files, commit log, diff and commit message side by side in a dedicated tab.
 It only runs read-only `hg` commands (`status`, `log`, `diff`) and never changes your working
@@ -34,7 +36,7 @@ copy or history.
 
 ```lua
 {
-  "jaimeibanezrivera/hgdiff.nvim",
+  "jaimeibanezrivera/hg-diff",
   cmd = "HgDiff",
   keys = {
     { "<leader>hv", function() require("hgdiff").toggle() end, desc = "Mercurial diff viewer (hgdiff)" },
@@ -148,7 +150,8 @@ make test SPEC=graph    # only the specs whose file name contains "graph"
 make repo DIR=/tmp/try  # build a small test repository to try hgdiff by hand
 ```
 
-The tests need Neovim 0.10+ and `hg`, and have no other dependencies. The test repository
+The tests need Neovim 0.10+ and `hg`, and have no other dependencies. They run on every pull
+request; `main` is protected, so changes go in through a pull request. The test repository
 (`scripts/make-test-repo.sh`) has four authors, a named branch and a merge, a rename, public,
 draft and secret commits, nested directories, and a working copy with modified, added,
 removed, missing and untracked files. Set `HGDIFF_TOPIC_EXTENSION` to the path of the evolve
