@@ -1,7 +1,7 @@
 # hgdiff.nvim
 
 A read-only [Mercurial](https://www.mercurial-scm.org/) diff viewer for Neovim:
-working-copy files, commit log and diff side by side in a dedicated tab.
+working-copy files, commit log, diff and commit message side by side in a dedicated tab.
 It only shows changes and never modifies your repository.
 
 ```
@@ -9,8 +9,9 @@ It only shows changes and never modifies your repository.
 │ M lua/foo.lua   │ @@ -1,4 +1,5 @@               │
 │ A lua/bar.lua   │ -old line                     │
 ├ Commits ────────┤ +new line                     │
-│ @ 1234 topic …  │                               │
-│ o 1233 …        │                               │
+│ @ 1234 topic …  ├ Message ──────────────────────┤
+│ o 1233 …        │ 1a2b3c4d5e6f  alice  2026-…   │
+│                 │ fix: handle empty input       │
 └─────────────────┴───────────────────────────────┘
 ```
 
@@ -44,7 +45,7 @@ Run `:HgDiff` (or `require("hgdiff").toggle()`) from inside a Mercurial reposito
 
 | Key     | Pane    | Action                                    |
 | ------- | ------- | ----------------------------------------- |
-| `<Tab>` | any     | Focus next pane (files → commits → diff)  |
+| `<Tab>` | any     | Focus next pane (files → commits → diff → message) |
 | `q`     | any     | Close hgdiff                              |
 | `<CR>`  | Commits | Show the selected commit's files and diff |
 | `<CR>`  | Files   | Show the diff for the selected file       |
@@ -68,12 +69,12 @@ require("hgdiff").toggle()
 ### Statusline
 
 The panes draw their titles in the winbar. If you use lualine, hide its
-statusline there via the buffer filetypes `hgdiff-files`, `hgdiff-log` and
-`hgdiff-diff`:
+statusline there via the buffer filetypes `hgdiff-files`, `hgdiff-log`,
+`hgdiff-diff` and `hgdiff-message`:
 
 ```lua
 require("lualine").setup({
-  options = { disabled_filetypes = { statusline = { "hgdiff-files", "hgdiff-log", "hgdiff-diff" } } },
+  options = { disabled_filetypes = { statusline = { "hgdiff-files", "hgdiff-log", "hgdiff-diff", "hgdiff-message" } } },
 })
 ```
 

@@ -12,22 +12,12 @@ local function show(session, lines)
     vim.bo[session.bufs.diff].syntax = "diff"
 end
 
--- Commit header (node, author, date, message) shown above a full-commit diff, like lazygit.
-local function with_blank(lines)
-    return vim.list_extend(vim.list_extend({}, lines), { "" })
-end
-
-local function with_header(lines, header)
-    return vim.list_extend(vim.list_extend({}, header), lines)
-end
-
 function M.render(session, path)
     latest_request = latest_request + 1
     local request = latest_request
     buffers.set_lines(session.bufs.diff, { "Loading..." })
 
-    local source = session.source
-    hg.diff(session.root, source, path, function(out, err)
+    hg.diff(session.root, session.source, path, function(out, err)
         if request ~= latest_request then
             return
         end
@@ -41,17 +31,7 @@ function M.render(session, path)
             body = { path and ("No changes for " .. path) or "No changes" }
         end
 
-        if not (source.rev and not path) then
-            return show(session, body)
-        end
-
-        hg.commit_details(session.root, source.rev, function(details, details_err)
-            if request ~= latest_request then
-                return
-            end
-            local header = details or { "(could not load commit details: " .. details_err .. ")" }
-            show(session, with_header(body, with_blank(header)))
-        end)
+        show(session, body)
     end)
 end
 

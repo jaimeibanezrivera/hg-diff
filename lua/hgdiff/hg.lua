@@ -99,17 +99,21 @@ function M.log(root, limit, callback)
     end)
 end
 
--- Full details of one revision as a list of lines (node, author, date, message).
+-- Details of one revision: { node = "1a2b3c4d5e6f", author = "...", date = "...", desc = "..." }.
 function M.commit_details(root, rev, callback)
     cached("details:" .. rev, function(done)
         run(root, {
             "log", "-r", tostring(rev),
-            "-T", "{node|short}\n{author}\n{date|isodate}\n\n{desc}\n",
+            "-T", "{node|short}\t{author}\t{date|isodate}\t{desc}",
         }, function(out, err)
             if not out then
                 return done(nil, err)
             end
-            done(vim.split(vim.trim(out), "\n", { plain = true }))
+            local node, author, date, desc = out:match("^([^\t]*)\t([^\t]*)\t([^\t]*)\t(.*)$")
+            if not node then
+                return done(nil, "unexpected hg log output")
+            end
+            done({ node = node, author = author, date = date, desc = vim.trim(desc) })
         end)
     end, callback)
 end

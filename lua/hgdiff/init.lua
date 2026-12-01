@@ -5,6 +5,7 @@ local buffers = require("hgdiff.buffers")
 local log_view = require("hgdiff.views.log")
 local files_view = require("hgdiff.views.files")
 local diff_view = require("hgdiff.views.diff")
+local message_view = require("hgdiff.views.message")
 
 local M = {}
 
@@ -14,9 +15,9 @@ local function is_open()
     return session ~= nil and vim.api.nvim_tabpage_is_valid(session.tab)
 end
 
--- Tab moves focus to the next pane: files -> commits -> diff -> files.
+-- Tab moves focus to the next pane: files -> commits -> diff -> message -> files.
 local function cycle_focus(current_win)
-    local order = { session.wins.files, session.wins.log, session.wins.diff }
+    local order = { session.wins.files, session.wins.log, session.wins.diff, session.wins.message }
     for i, win in ipairs(order) do
         if win == current_win then
             vim.api.nvim_set_current_win(order[i % #order + 1])
@@ -38,6 +39,7 @@ function actions.select_source(source)
     session.source = source.rev and { rev = source.rev } or {}
     files_view.render(session)
     diff_view.render(session)
+    message_view.render(session)
 end
 
 function actions.select_file(path)
@@ -64,6 +66,7 @@ local function create_session(root)
         log = buffers.scratch("hgdiff-log"),
         files = buffers.scratch("hgdiff-files"),
         diff = buffers.scratch("hgdiff-diff"),
+        message = buffers.scratch("hgdiff-message"),
     }
     local wins = layout.create(bufs)
 
@@ -101,6 +104,7 @@ function M.open()
     log_view.render(session)
     files_view.render(session)
     diff_view.render(session)
+    message_view.render(session)
     vim.api.nvim_set_current_win(session.wins.files)
 end
 
