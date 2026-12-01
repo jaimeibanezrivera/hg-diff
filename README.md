@@ -17,6 +17,8 @@ It only shows changes and never modifies your repository.
 
 - All `hg` calls run asynchronously (`vim.system`), so the UI never blocks.
 - Per-revision data is cached; the log is paged and shows topics and authors.
+- Commits are coloured by phase, branch and topic (see below).
+- Commits are coloured by phase, branch and topic (see below).
 - Changed files are shown as a foldable directory tree with coloured statuses and icons.
 - Untracked files are scanned lazily and can be toggled on demand.
 - Plain splits: normal window movement and other plugins keep working.
@@ -63,6 +65,22 @@ require("hgdiff").setup({
 Per-filetype icons are used when [nvim-web-devicons](https://github.com/nvim-tree/nvim-web-devicons)
 or [mini.icons](https://github.com/nvim-mini/mini.icons) is installed. Without either, generic
 file and folder glyphs are used, which only need a Nerd Font.
+
+### Commit colours
+
+Each commit line is coloured by what the commit is:
+
+| Commit                   | Colour               | Highlight group     |
+| ------------------------ | -------------------- | ------------------- |
+| Draft                    | red                  | `HgdiffLogDraft`    |
+| Secret                   | grey                 | `HgdiffLogSecret`   |
+| Public, `default` branch | green                | `HgdiffLogPublic`   |
+| Topic                    | one colour per topic | `HgdiffLog<Colour>` |
+| Public, other branch     | one colour per branch | `HgdiffLog<Colour>` |
+
+Topics and branches take colours from a palette (`HgdiffLogPurple`, `HgdiffLogOrange`, ...) in
+the order they first appear, and keep them while hgdiff is open. All groups are defined with
+`default`, so you can override any of them in your colourscheme or config.
 
 ### Lua API
 

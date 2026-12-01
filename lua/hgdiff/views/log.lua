@@ -3,6 +3,7 @@
 -- Enter on the footer line loads the next page of older commits.
 local hg = require("hgdiff.hg")
 local buffers = require("hgdiff.buffers")
+local colors = require("hgdiff.colors")
 
 local M = {}
 
@@ -12,7 +13,7 @@ local GAP = "  "
 local MAX_AUTHOR_WIDTH = 12
 local PAGE_SIZE = 50
 local MORE_LABEL = "[Enter: load 50 older commits]"
-local TOPIC_NAMESPACE = vim.api.nvim_create_namespace("hgdiff_log_topics")
+local NAMESPACE = vim.api.nvim_create_namespace("hgdiff_log")
 
 -- Shortens text to fit the pane width, ending with "…" when it is cut.
 local function fit(text, width)
@@ -24,7 +25,6 @@ end
 
 -- "731603  jaime    o  message ........ [topic]", with the topic kept on the right.
 -- Revision and author sit in fixed-width columns on the left, before the graph.
--- Returns the line and the byte column where the topic starts (nil without a topic).
 local function format_commit(entry, width, cols)
     local author = fit(entry.author, cols.author)
     -- %-Ns pads by bytes, so pad by display width instead.
@@ -33,13 +33,13 @@ local function format_commit(entry, width, cols)
         "%-" .. cols.rev .. "s%s%s%s%s%s", entry.rev, GAP, author, GAP, entry.graph, entry.desc
     )
     if entry.topic == "" then
-        return fit(left, width), nil
+        return fit(left, width)
     end
 
     local tag = "[" .. entry.topic .. "]"
     left = fit(left, width - vim.fn.strdisplaywidth(tag) - 1)
     local gap = math.max(width - vim.fn.strdisplaywidth(left) - vim.fn.strdisplaywidth(tag), 1)
-    return left .. string.rep(" ", gap) .. tag, #left + gap
+    return left .. string.rep(" ", gap) .. tag
 end
 
 local function width_of(win)
@@ -47,6 +47,7 @@ local function width_of(win)
 end
 
 function M.render(session)
+    colors.define()
     session.log_limit = session.log_limit or PAGE_SIZE
     local win = session.wins.log
     local width = width_of(win)
@@ -73,18 +74,15 @@ function M.render(session)
         local lines = { blank .. WORKING_LABEL }
         -- rows[i] tells what selecting line i means: { rev = ... }, { more = true }, or {} for the working copy.
         local rows = { [1] = {} }
-        local topics = {}
+        local line_colors = {}
         local commits = 0
 
         for _, entry in ipairs(entries) do
             if entry.rev then
-                local line, topic_col = format_commit(entry, width, cols)
-                table.insert(lines, line)
+                table.insert(lines, format_commit(entry, width, cols))
                 rows[#lines] = { rev = entry.rev }
                 commits = commits + 1
-                if topic_col then
-                    table.insert(topics, { row = #lines - 1, col = topic_col })
-                end
+                line_colors[#lines] = colors.for_commit(session.log_colors, entry)
             else
                 table.insert(lines, blank .. entry.text)
             end
@@ -101,9 +99,13 @@ function M.render(session)
         local buf = session.bufs.log
         buffers.set_lines(buf, lines)
 
-        vim.api.nvim_buf_clear_namespace(buf, TOPIC_NAMESPACE, 0, -1)
-        for _, topic in ipairs(topics) do
-            vim.api.nvim_buf_add_highlight(buf, TOPIC_NAMESPACE, "Special", topic.row, topic.col, -1)
+        vim.api.nvim_buf_clear_namespace(buf, NAMESPACE, 0, -1)
+        for row, group in pairs(line_colors) do
+            vim.api.nvim_buf_set_extmark(buf, NAMESPACE, row - 1, 0, {
+                end_row = row - 1,
+                end_col = #lines[row],
+                hl_group = group,
+            })
         end
 
         if vim.api.nvim_win_is_valid(win) then

@@ -81,6 +81,7 @@ local function create_session(root)
         source = {},
         show_untracked = false,
         log_rows = {},
+        log_colors = require("hgdiff.colors").new_state(),
         file_rows = {},
         files_data = {},
         collapsed = {},

@@ -74,13 +74,14 @@ function M.commit_files(root, rev, callback)
 end
 
 -- Graph of the log. Each entry is either a commit
---   { rev = "731603", graph = "o  ", author = "jaime", topic = "", desc = "message" }
+--   { rev = "731603", graph = "o  ", author = "jaime", topic = "", phase = "draft",
+--     branch = "default", desc = "message" }
 -- or a plain connector line such as "|" (rev = nil, text = "|").
 -- Connector lines are only kept when they carry branch info ("|\\").
 function M.log(root, limit, callback)
     run(root, {
         "log", "-G", "-l", tostring(limit),
-        "-T", "{rev}\t{author|user}\t{topic}\t{desc|firstline}\n",
+        "-T", "{rev}\t{author|user}\t{topic}\t{phase}\t{branch}\t{desc|firstline}\n",
     }, function(out, err)
         if not out then
             return callback(nil, err)
@@ -88,9 +89,13 @@ function M.log(root, limit, callback)
 
         local entries = {}
         for line in out:gmatch("[^\n]+") do
-            local graph, rev, author, topic, desc = line:match("^(.-)(%d+)\t([^\t]*)\t([^\t]*)\t(.*)$")
+            local graph, rev, author, topic, phase, branch, desc =
+                line:match("^(.-)(%d+)\t([^\t]*)\t([^\t]*)\t([^\t]*)\t([^\t]*)\t(.*)$")
             if rev then
-                table.insert(entries, { rev = rev, graph = graph, author = author, topic = topic, desc = desc })
+                table.insert(entries, {
+                    rev = rev, graph = graph, author = author, topic = topic,
+                    phase = phase, branch = branch, desc = desc,
+                })
             elseif not line:match("^[| ]+$") then
                 table.insert(entries, { text = line })
             end
