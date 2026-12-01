@@ -1,4 +1,4 @@
--- Small helpers for the scratch buffers used by the lazyhg panes.
+-- Small helpers for the scratch buffers used by the hgdiff panes.
 local M = {}
 
 function M.scratch(filetype)

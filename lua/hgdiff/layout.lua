@@ -5,20 +5,20 @@ local M = {}
 
 local PANES = { "files", "log", "diff" }
 local TITLES = { files = "Files", log = "Commits", diff = "Diff" }
-local augroup = vim.api.nvim_create_augroup("lazyhg_layout", { clear = true })
+local augroup = vim.api.nvim_create_augroup("hgdiff_layout", { clear = true })
 
 local active = nil
 
 local function define_highlights()
-    vim.api.nvim_set_hl(0, "LazyhgTitleActive", { link = "Title", default = true })
-    vim.api.nvim_set_hl(0, "LazyhgTitleInactive", { link = "Comment", default = true })
+    vim.api.nvim_set_hl(0, "HgdiffTitleActive", { link = "Title", default = true })
+    vim.api.nvim_set_hl(0, "HgdiffTitleInactive", { link = "Comment", default = true })
 end
 
 local function set_titles(focused)
     for _, name in ipairs(PANES) do
         local win = active.wins[name]
         if vim.api.nvim_win_is_valid(win) then
-            local group = name == focused and "LazyhgTitleActive" or "LazyhgTitleInactive"
+            local group = name == focused and "HgdiffTitleActive" or "HgdiffTitleInactive"
             vim.wo[win].winbar = string.format("%%#%s# %s %%*", group, TITLES[name])
         end
     end

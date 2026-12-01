@@ -1,7 +1,8 @@
-# lazyhg.nvim
+# hgdiff.nvim
 
-A lazygit-style [Mercurial](https://www.mercurial-scm.org/) view for Neovim:
+A read-only [Mercurial](https://www.mercurial-scm.org/) diff viewer for Neovim:
 working-copy files, commit log and diff side by side in a dedicated tab.
+It only shows changes and never modifies your repository.
 
 ```
 ┌ Files ──────────┬ Diff ─────────────────────────┐
@@ -29,22 +30,22 @@ working-copy files, commit log and diff side by side in a dedicated tab.
 
 ```lua
 {
-  "jaimeibanezrivera/lazyhg.nvim",
-  cmd = "LazyHg",
+  "jaimeibanezrivera/hgdiff.nvim",
+  cmd = "HgDiff",
   keys = {
-    { "<leader>hv", function() require("lazyhg").toggle() end, desc = "Mercurial view (lazyhg)" },
+    { "<leader>hv", function() require("hgdiff").toggle() end, desc = "Mercurial diff viewer (hgdiff)" },
   },
 }
 ```
 
 ## Usage
 
-Run `:LazyHg` (or `require("lazyhg").toggle()`) from inside a Mercurial repository.
+Run `:HgDiff` (or `require("hgdiff").toggle()`) from inside a Mercurial repository.
 
 | Key     | Pane    | Action                                    |
 | ------- | ------- | ----------------------------------------- |
 | `<Tab>` | any     | Focus next pane (files → commits → diff)  |
-| `q`     | any     | Close lazyhg                              |
+| `q`     | any     | Close hgdiff                              |
 | `<CR>`  | Commits | Show the selected commit's files and diff |
 | `<CR>`  | Files   | Show the diff for the selected file       |
 | `u`     | Files   | Toggle untracked files                    |
@@ -52,27 +53,27 @@ Run `:LazyHg` (or `require("lazyhg").toggle()`) from inside a Mercurial reposito
 ### Lua API
 
 ```lua
-require("lazyhg").open()
-require("lazyhg").close()
-require("lazyhg").toggle()
+require("hgdiff").open()
+require("hgdiff").close()
+require("hgdiff").toggle()
 ```
 
 ### Highlights
 
 | Group                 | Default link | Used for                 |
 | --------------------- | ------------ | ------------------------ |
-| `LazyhgTitleActive`   | `Title`      | Focused pane's winbar    |
-| `LazyhgTitleInactive` | `Comment`    | Unfocused panes' winbars |
+| `HgdiffTitleActive`   | `Title`      | Focused pane's winbar    |
+| `HgdiffTitleInactive` | `Comment`    | Unfocused panes' winbars |
 
 ### Statusline
 
 The panes draw their titles in the winbar. If you use lualine, hide its
-statusline there via the buffer filetypes `lazyhg-files`, `lazyhg-log` and
-`lazyhg-diff`:
+statusline there via the buffer filetypes `hgdiff-files`, `hgdiff-log` and
+`hgdiff-diff`:
 
 ```lua
 require("lualine").setup({
-  options = { disabled_filetypes = { statusline = { "lazyhg-files", "lazyhg-log", "lazyhg-diff" } } },
+  options = { disabled_filetypes = { statusline = { "hgdiff-files", "hgdiff-log", "hgdiff-diff" } } },
 })
 ```
 

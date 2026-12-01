@@ -1,6 +1,6 @@
 -- Right pane: the diff for the selected source. Limited to one file when path is given.
-local hg = require("lazyhg.hg")
-local buffers = require("lazyhg.buffers")
+local hg = require("hgdiff.hg")
+local buffers = require("hgdiff.buffers")
 
 local M = {}
 
@@ -32,7 +32,7 @@ function M.render(session, path)
             return
         end
         if not out then
-            vim.notify("lazyhg: " .. err, vim.log.levels.ERROR)
+            vim.notify("hgdiff: " .. err, vim.log.levels.ERROR)
             return
         end
 
