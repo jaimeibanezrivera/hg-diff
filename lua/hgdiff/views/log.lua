@@ -120,7 +120,7 @@ function M.render(session)
 
                 local group = colors.for_commit(session.log_colors, entry)
                 mark(row, parts.rev, "HgdiffLogRev")
-                mark(row, parts.author, colors.for_author(session.log_colors, entry.author))
+                mark(row, parts.author, group)
                 mark_graph(row, parts.graph_from, lanes:commit(entry.graph, group))
                 if parts.tag then
                     mark(row, parts.tag, group)

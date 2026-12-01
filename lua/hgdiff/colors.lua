@@ -1,13 +1,11 @@
--- Colours for the commit log. A commit's graph and topic tag are coloured by what it is:
+-- Colours for the commit log. A commit's author, graph and topic tag are coloured by what it is:
 --   topic commits         one colour per topic
 --   secret commits        dim grey
 --   draft commits         red
 --   public default        neutral light grey
 --   public other branches one colour per branch
--- Each author also gets a colour of their own.
--- Topics, branches and authors take colours from a palette in the order they are first
--- seen, and keep them for the rest of the session so loading older commits never reshuffles
--- them.
+-- Topics and branches take colours from a palette in the order they are first seen, and
+-- keep them for the rest of the session so loading older commits never reshuffles them.
 local M = {}
 
 -- Red, green and grey are reserved for phases, so none of these are close to them.
@@ -93,7 +91,7 @@ local function palette_group(index)
     return generated_name(index - #PALETTE)
 end
 
--- bucket is { map = {}, count = 0 }, kept for the session.
+-- state is { map = {}, count = 0 }, kept for the session.
 local function colour_for(bucket, key)
     if not bucket.map[key] then
         bucket.count = bucket.count + 1
@@ -102,20 +100,8 @@ local function colour_for(bucket, key)
     return bucket.map[key]
 end
 
--- Authors start further into the palette, so the first people and the first topics do not
--- get the same colours.
-local AUTHOR_OFFSET = 7
-
 function M.new_state()
-    return {
-        map = {},
-        count = 0,
-        authors = { map = {}, count = AUTHOR_OFFSET },
-    }
-end
-
-function M.for_author(state, name)
-    return colour_for(state.authors, name)
+    return { map = {}, count = 0 }
 end
 
 -- Highlight group for a log entry { topic, phase, branch }.
