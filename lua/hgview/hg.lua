@@ -47,12 +47,13 @@ function M.commit_files(root, rev)
   return parse_status(out), nil
 end
 
--- Graph lines of the log. Each entry is { text = "...", rev = "123" or nil }.
--- Connector lines (like "|") have rev = nil.
+-- Compact graph lines of the log: "o  731603  message". Each entry is
+-- { text = "...", rev = "731603" or nil }. Plain connector lines ("|") are dropped
+-- to keep the list short; merge lines ("|\\") are kept so the graph stays readable.
 function M.log(root, limit)
   local out, err = run(root, {
     "log", "-G", "-l", tostring(limit),
-    "-T", "{rev}\t{node|short}\t{desc|firstline}\t{author|user}\t{date|age}\n",
+    "-T", "{rev}\t{desc|firstline}\n",
   })
   if not out then
     return nil, err
@@ -60,17 +61,27 @@ function M.log(root, limit)
 
   local entries = {}
   for line in out:gmatch("[^\n]+") do
-    local graph, rev, node, desc, author, age =
-      line:match("^(.-)(%d+)\t([^\t]*)\t([^\t]*)\t([^\t]*)\t([^\t]*)$")
+    local graph, rev, desc = line:match("^(.-)(%d+)\t(.*)$")
     if rev then
-      local text = string.format("%s%s:%s %s  (%s, %s)", graph, rev, node, desc, author, age)
+      local text = string.format("%s%s  %s", graph, rev, desc)
       table.insert(entries, { text = text, rev = rev })
-    else
-      -- Connector line such as "|" between commits.
+    elseif not line:match("^[| ]+$") then
       table.insert(entries, { text = line, rev = nil })
     end
   end
   return entries, nil
+end
+
+-- Full details of one revision as a list of lines (node, author, date, message).
+function M.commit_details(root, rev)
+  local out, err = run(root, {
+    "log", "-r", tostring(rev),
+    "-T", "{node|short}\n{author}\n{date|isodate}\n\n{desc}\n",
+  })
+  if not out then
+    return nil, err
+  end
+  return vim.split(vim.trim(out), "\n", { plain = true }), nil
 end
 
 -- Unified git-style diff. source is { rev = "123" } or {} for the working copy.

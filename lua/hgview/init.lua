@@ -71,6 +71,14 @@ local function create_session(root)
     }
 
     vim.api.nvim_win_set_buf(wins.log, session.bufs.log)
+    for _, win in pairs(wins) do
+        if type(win) == "number" and win ~= wins.tab then
+            vim.wo[win].number = false
+            vim.wo[win].relativenumber = false
+            vim.wo[win].signcolumn = "no"
+        end
+    end
+    vim.wo[wins.log].wrap = false
     vim.api.nvim_win_set_buf(wins.files, session.bufs.files)
     vim.api.nvim_win_set_buf(wins.diff, session.bufs.diff)
 
@@ -81,6 +89,7 @@ local function create_session(root)
     vim.keymap.set("n", "<CR>", function()
         log_view.select(session)
     end, { buffer = session.bufs.log, desc = "hgview: select commit" })
+
 
     vim.keymap.set("n", "<CR>", function()
         files_view.select(session)
