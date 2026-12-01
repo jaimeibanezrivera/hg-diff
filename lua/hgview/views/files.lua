@@ -24,13 +24,37 @@ function M.render(session)
         return
     end
 
-    local lines = { title(session.source) .. " (" .. #files .. ")" }
-    -- rows[i] is the file path shown on line i (nil for the header).
+    -- Tracked changes first; untracked files go at the bottom.
+    local tracked, untracked = {}, {}
+    for _, file in ipairs(files) do
+        if file.status == "?" then
+            table.insert(untracked, file)
+        else
+            table.insert(tracked, file)
+        end
+    end
+
+    local lines = { title(session.source) .. " (" .. #tracked .. ")" }
+    -- rows[i] is the file path shown on line i (nil for headers and placeholders).
     local rows = {}
 
-    for _, file in ipairs(files) do
+    local function add_file(file)
         table.insert(lines, string.format("%s %s", file.status, file.path))
         rows[#lines] = file.path
+    end
+
+    for _, file in ipairs(tracked) do
+        add_file(file)
+    end
+
+    if #untracked > 0 then
+        if session.show_untracked then
+            for _, file in ipairs(untracked) do
+                add_file(file)
+            end
+        else
+            table.insert(lines, string.format("[%d untracked hidden, u to show]", #untracked))
+        end
     end
 
     session.file_rows = rows

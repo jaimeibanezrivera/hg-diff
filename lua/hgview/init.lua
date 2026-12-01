@@ -66,6 +66,7 @@ local function create_session(root)
             diff = buffers.scratch("diff"),
         },
         source = {},
+        show_untracked = false,
         actions = actions,
     }
 
@@ -84,6 +85,11 @@ local function create_session(root)
     vim.keymap.set("n", "<CR>", function()
         files_view.select(session)
     end, { buffer = session.bufs.files, desc = "hgview: select file" })
+
+    vim.keymap.set("n", "u", function()
+        session.show_untracked = not session.show_untracked
+        files_view.render(session)
+    end, { buffer = session.bufs.files, desc = "hgview: toggle untracked files" })
 end
 
 function M.open()
@@ -110,6 +116,15 @@ function M.close()
         layout.close(session.tab)
     end
     session = nil
+end
+
+-- Opens hgview, or closes it when already inside its tab.
+function M.toggle()
+    if is_open() and vim.api.nvim_get_current_tabpage() == session.tab then
+        M.close()
+    else
+        M.open()
+    end
 end
 
 return M

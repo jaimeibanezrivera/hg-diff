@@ -5,6 +5,12 @@ local buffers = require("hgview.buffers")
 local M = {}
 
 function M.render(session, path)
+    if not path then
+        buffers.set_lines(session.bufs.diff, { "Select a file to see its diff" })
+        vim.bo[session.bufs.diff].filetype = ""
+        return
+    end
+
     local out, err = hg.diff(session.root, session.source, path)
     if not out then
         vim.notify("hgview: " .. err, vim.log.levels.ERROR)
@@ -13,7 +19,7 @@ function M.render(session, path)
 
     local lines = vim.split(out, "\n", { plain = true })
     if out == "" then
-        lines = { "No changes" }
+        lines = { "No changes for " .. path }
     end
 
     buffers.set_lines(session.bufs.diff, lines)
