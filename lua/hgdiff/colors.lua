@@ -1,14 +1,15 @@
 -- Colours for the commit log. A commit's author, graph and topic tag are coloured by what it is:
 --   topic commits         one colour per topic
 --   secret commits        dim grey
---   draft commits         red
---   public default        neutral light grey
---   public other branches one colour per branch
+--   other branches        one colour per branch
+--   everything else       neutral light grey (drafts and public commits on default)
+-- The phase (draft or public) is deliberately not coloured: on a feature branch nearly
+-- everything is draft, so it says little, and topics and branches already group commits.
 -- Topics and branches take colours from a palette in the order they are first seen, and
 -- keep them for the rest of the session so loading older commits never reshuffles them.
 local M = {}
 
--- Red, green and grey are reserved for phases, so none of these are close to them.
+-- Kept clear of grey, which is reserved for neutral and secret commits.
 local PALETTE = {
     { name = "HgdiffLogPurple", fg = "#af5fd7", ctermfg = 141 },
     { name = "HgdiffLogLightBlue", fg = "#87d7ff", ctermfg = 117 },
@@ -41,7 +42,7 @@ local function hsl_to_hex(h, s, l)
     return string.format("#%02x%02x%02x", channel(0), channel(8), channel(4))
 end
 
--- Generated colours skip hues that look like red or green, which mean something.
+-- Generated colours skip hues close to red and green, so they stay easy to tell apart.
 local function generated_hue(index)
     local hue = (270 + (index - 1) * 47) % 360
     if hue < 20 or hue > 345 then
@@ -66,9 +67,8 @@ function M.define()
     end
 
     set("HgdiffLogSecret", dark and "#7c6f64" or "#8a8a8a", 8)
-    set("HgdiffLogDraft", "#e03131", 1)
-    -- Neutral on purpose: most commits are public on default, so they should not stand out.
-    set("HgdiffLogPublic", dark and "#b4b4b4" or "#555555", dark and 250 or 240)
+    -- Neutral on purpose: most commits are on default, so they should not stand out.
+    set("HgdiffLogNeutral", dark and "#b4b4b4" or "#555555", dark and 250 or 240)
     vim.api.nvim_set_hl(0, "HgdiffLogCurrent", { bold = true, default = true })
     -- Revision numbers, and lanes whose commit is not on the loaded page.
     vim.api.nvim_set_hl(0, "HgdiffLogRev", { link = "Comment", default = true })
@@ -112,11 +112,8 @@ function M.for_commit(state, entry)
     if entry.phase == "secret" then
         return "HgdiffLogSecret"
     end
-    if entry.phase == "draft" then
-        return "HgdiffLogDraft"
-    end
     if entry.branch == "default" then
-        return "HgdiffLogPublic"
+        return "HgdiffLogNeutral"
     end
     return colour_for(state, "branch:" .. entry.branch)
 end

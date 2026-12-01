@@ -77,15 +77,16 @@ Each part of a commit line has its own colour:
 | Checked-out commit (`@`)      | revision and message in bold (`HgdiffLogCurrent`) |
 | Working copy line             | bold (`HgdiffLogCurrent`)               |
 
-The graph colour of a commit, and of the lane it continues on, depends on what it is:
+The graph colour of a commit, and of the lane it continues on, depends on what it is. The phase
+(draft or public) is not coloured: on a feature branch nearly everything is draft, so it says
+little, while topics and branches already group commits by purpose.
 
 | Commit                   | Colour                | Highlight group     |
 | ------------------------ | --------------------- | ------------------- |
-| Draft                    | red                   | `HgdiffLogDraft`    |
-| Secret                   | dim grey              | `HgdiffLogSecret`   |
-| Public, `default` branch | neutral light grey    | `HgdiffLogPublic`   |
 | Topic                    | one colour per topic  | `HgdiffLog<Colour>` |
-| Public, other branch     | one colour per branch | `HgdiffLog<Colour>` |
+| Other named branch       | one colour per branch | `HgdiffLog<Colour>` |
+| Secret                   | dim grey              | `HgdiffLogSecret`   |
+| Anything else (drafts and public commits on `default`) | neutral light grey | `HgdiffLogNeutral` |
 
 Topics and branches take colours from a palette (`HgdiffLogPurple`, `HgdiffLogOrange`, ...)
 in the order they first appear, and keep them while hgdiff is open.
