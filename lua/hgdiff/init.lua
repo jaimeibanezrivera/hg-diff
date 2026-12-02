@@ -170,12 +170,24 @@ end
 
 -- Repository of the current file, or of the working directory when the file is not in one.
 local function find_root()
-    local name = vim.api.nvim_buf_get_name(0)
-    if name ~= "" then
-        local root = hg.root(vim.fs.dirname(name))
-        if root then
-            return root
+    -- Only a normal file buffer has a path worth looking at: terminals, oil://, fugitive://
+    -- and similar buffers have names that are not paths (vim.fs would raise on them).
+    if not vim.uv.cwd() then
+        return nil, "the current directory no longer exists (it was deleted or moved): `:cd` somewhere valid"
+    end
+    local buf = vim.api.nvim_get_current_buf()
+    local name = vim.api.nvim_buf_get_name(buf)
+    if name ~= "" and vim.bo[buf].buftype == "" and not name:match("^%a[%w+.-]*://") then
+        local ok, dir = pcall(vim.fs.dirname, name)
+        if ok and dir and vim.fn.isdirectory(dir) == 1 then
+            local root = hg.root(dir)
+            if root then
+                return root
+            end
         end
+    end
+    if not vim.uv.cwd() then
+        return nil, "the current directory no longer exists (it was deleted or moved): `:cd` somewhere valid"
     end
     return hg.root(vim.fn.getcwd())
 end
@@ -205,9 +217,9 @@ function M.open()
         return
     end
 
-    local root = find_root()
+    local root, problem = find_root()
     if not root then
-        vim.notify("hgdiff: not inside a Mercurial repository", vim.log.levels.WARN)
+        vim.notify("hgdiff: " .. (problem or "not inside a Mercurial repository"), vim.log.levels.WARN)
         return
     end
 

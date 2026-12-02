@@ -214,6 +214,25 @@ describe("panes", function()
         vim.cmd("cd /")
     end)
 
+    it("says so, instead of raising, when the working directory was deleted", function()
+        local gone = vim.fn.tempname()
+        vim.fn.mkdir(gone, "p")
+        vim.cmd("cd " .. vim.fn.fnameescape(gone))
+        vim.cmd("enew")
+        vim.fn.delete(gone, "d")
+        local notified
+        local notify = vim.notify
+        vim.notify = function(message)
+            notified = message
+        end
+        local ok, err = pcall(require("hgdiff").open)
+        vim.notify = notify
+        truthy(ok, tostring(err))
+        eq(tabs_before, #vim.api.nvim_list_tabpages(), "no tab was opened")
+        truthy(notified and notified:find("no longer exists", 1, true), tostring(notified))
+        vim.cmd("cd /")
+    end)
+
     it("refuses politely in a terminal that is too small, and changes nothing", function()
         vim.cmd("cd " .. vim.fn.fnameescape(base_repo))
         vim.o.columns, vim.o.lines = 12, 6
