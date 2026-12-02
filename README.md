@@ -36,16 +36,42 @@ changes your working copy or history.
 
 ## Installation
 
+There is nothing to configure: install it, then run `:HgDiff` inside a Mercurial repository.
+
 [lazy.nvim](https://github.com/folke/lazy.nvim):
+
+```lua
+{ "jaimeibanezrivera/hg-diff", cmd = "HgDiff" }
+```
+
+To open it with a key as well:
 
 ```lua
 {
   "jaimeibanezrivera/hg-diff",
   cmd = "HgDiff",
-  keys = {
-    { "<leader>hv", function() require("hgdiff").toggle() end, desc = "Mercurial diff viewer (hgdiff)" },
-  },
+  keys = { { "<leader>hd", "<cmd>HgDiff<cr>", desc = "Mercurial diff viewer" } },
 }
+```
+
+Other plugin managers (no `setup()` call is needed):
+
+```vim
+Plug 'jaimeibanezrivera/hg-diff'                    " vim-plug
+```
+
+```lua
+use "jaimeibanezrivera/hg-diff"                     -- packer.nvim
+vim.pack.add({ "https://github.com/jaimeibanezrivera/hg-diff" })  -- Neovim 0.12+
+```
+
+Run `:checkhealth hgdiff` if something does not work: it checks the Neovim version, that `hg` is
+on your `PATH`, and whether the current directory is a repository.
+
+Options (all optional) go in `require("hgdiff").setup({ ... })`:
+
+```lua
+require("hgdiff").setup({ icons = false }) -- plain text instead of Nerd Font icons
 ```
 
 ## Usage
