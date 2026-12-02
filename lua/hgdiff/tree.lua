@@ -62,10 +62,13 @@ function M.flatten(root, collapsed)
         table.sort(dirs, by_name)
         for _, dir in ipairs(dirs) do
             local hidden = collapsed[dir.path] and true or false
-            table.insert(
-                nodes,
-                { kind = "dir", depth = depth, name = dir.name, path = dir.path, collapsed = hidden }
-            )
+            table.insert(nodes, {
+                kind = "dir",
+                depth = depth,
+                name = dir.name,
+                path = dir.path,
+                collapsed = hidden,
+            })
             if not hidden then
                 walk(dir, depth + 1)
             end
