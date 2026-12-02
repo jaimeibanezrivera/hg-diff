@@ -17,26 +17,35 @@ recent commits, and a side-by-side diff with proper syntax highlighting.
 
 ## Why this exists
 
-I use Mercurial, and I wanted what git users get from tools like
-[diffview.nvim](https://github.com/sindrets/diffview.nvim): click a commit, see its files, and read
-each change side by side in real, highlighted code, not as a wall of red and green text. Almost every
-Neovim diff tool is built for git. For Mercurial they either don't work, or they treat it as an
-afterthought and miss the things you actually use every day.
+I wanted something simple for Mercurial: a graph I can actually read, topics and authors next to
+every commit, and a quick way to jump from one commit to the next and read what changed.
 
-hgdiff is built around how Mercurial works:
+[diffview.nvim](https://github.com/sindrets/diffview.nvim) works with Mercurial and is a great
+tool, and if it already does everything you need, keep using it. hgdiff is the small, focused
+version of one thing I use all the time:
 
-- **Topics, branches and phases.** The commit log shows each commit's topic and author, and
-  colours the graph by topic and branch, so a stack of topic commits is easy to follow.
-- **Renames.** A renamed file is compared with the file it came from, so you see what really
-  changed, not "one file deleted, one file added".
-- **Merges.** A merge commit is shown against its first parent.
-- **The working copy** is the first entry in the list, with modified, added, removed, missing and
-  untracked files, so you can review what you are about to commit.
-- **It never changes anything.** hgdiff only reads. It can't commit, update, revert or rewrite
-  history, so it is always safe to open.
+- **A real commit graph.** Branches, merges and topic stacks are drawn as lanes and coloured by
+  topic, so you see how the history is shaped. Diffview lists Mercurial history as a flat list in
+  date order.
+- **Everything in one tab.** The working copy is the first line of the log, so reviewing what you
+  are about to commit and browsing older commits is the same view.
+- **Read-only.** It only runs `hg` commands that read, so it is always safe to open.
 
-If you use git, use diffview.nvim: it does a lot more. hgdiff is small on purpose, and it is
-for people who use Mercurial.
+### Speed
+
+I timed both on a repository of 5,000 commits and 5,000 files (Mercurial 7.0.1, Neovim 0.12.4):
+how long until the first side-by-side diff is on screen. Median of five runs.
+
+| What                                       | hgdiff  | diffview |
+| ------------------------------------------ | ------- | -------- |
+| Open on a working copy with changes        | 0.46 s  | 1.8 s    |
+| Open the history, first commit's diff      | 0.8 s   | 1.5 s    |
+| Move to another commit (average of ten)    | 0.52 s  | **0.26 s** |
+
+So hgdiff opens faster, but **diffview is faster at moving between commits**: hgdiff asks `hg`
+for a commit's file list and then for the file, one after the other, and on this machine each
+`hg` call takes about 0.2 s just to start. Your numbers will differ with your repository and your
+machine, and a small repository makes both feel instant.
 
 ## Requirements
 
