@@ -19,7 +19,10 @@ function M.build(files)
             node = node.dirs[parts[i]]
         end
         table.insert(node.files, {
-            name = parts[#parts], path = file.path, status = file.status, from = file.from,
+            name = parts[#parts],
+            path = file.path,
+            status = file.status,
+            from = file.from,
         })
     end
     return root
@@ -59,7 +62,10 @@ function M.flatten(root, collapsed)
         table.sort(dirs, by_name)
         for _, dir in ipairs(dirs) do
             local hidden = collapsed[dir.path] and true or false
-            table.insert(nodes, { kind = "dir", depth = depth, name = dir.name, path = dir.path, collapsed = hidden })
+            table.insert(
+                nodes,
+                { kind = "dir", depth = depth, name = dir.name, path = dir.path, collapsed = hidden }
+            )
             if not hidden then
                 walk(dir, depth + 1)
             end
@@ -68,7 +74,11 @@ function M.flatten(root, collapsed)
         table.sort(node.files, by_name)
         for _, file in ipairs(node.files) do
             table.insert(nodes, {
-                kind = "file", depth = depth, name = file.name, path = file.path, status = file.status,
+                kind = "file",
+                depth = depth,
+                name = file.name,
+                path = file.path,
+                status = file.status,
                 from = file.from,
             })
         end

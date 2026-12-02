@@ -55,11 +55,14 @@ describe("working copy files", function()
         local files = await(function(cb)
             hg.working_files(root, true, cb)
         end)
-        local untracked = vim.tbl_map(function(f)
-            return f.path
-        end, vim.tbl_filter(function(f)
-            return f.status == "?"
-        end, files))
+        local untracked = vim.tbl_map(
+            function(f)
+                return f.path
+            end,
+            vim.tbl_filter(function(f)
+                return f.status == "?"
+            end, files)
+        )
         table.sort(untracked)
         eq({ "notes.txt", "scratch/tmp/a.json" }, untracked)
     end)
@@ -87,15 +90,18 @@ describe("commit files", function()
         }, by_path(files))
     end)
 
-    it("shows a rename as an added file that knows where it came from, and a removed file", function()
-        local files = await(function(cb)
-            hg.commit_files(root, 2, cb)
-        end)
-        eq({
-            { status = "A", path = "docs/guide/index.md", from = "docs/index.md" },
-            { status = "R", path = "docs/index.md" },
-        }, by_path(files))
-    end)
+    it(
+        "shows a rename as an added file that knows where it came from, and a removed file",
+        function()
+            local files = await(function(cb)
+                hg.commit_files(root, 2, cb)
+            end)
+            eq({
+                { status = "A", path = "docs/guide/index.md", from = "docs/index.md" },
+                { status = "R", path = "docs/index.md" },
+            }, by_path(files))
+        end
+    )
 
     it("reports an unknown revision as an error", function()
         local files, err = await(function(cb)

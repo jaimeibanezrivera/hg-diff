@@ -58,7 +58,10 @@ local function column_widths(entries)
     for _, entry in ipairs(entries) do
         if entry.rev then
             cols.rev = math.max(cols.rev, #entry.rev)
-            cols.author = math.min(math.max(cols.author, vim.fn.strdisplaywidth(entry.author)), MAX_AUTHOR_WIDTH)
+            cols.author = math.min(
+                math.max(cols.author, vim.fn.strdisplaywidth(entry.author)),
+                MAX_AUTHOR_WIDTH
+            )
         end
     end
     return cols

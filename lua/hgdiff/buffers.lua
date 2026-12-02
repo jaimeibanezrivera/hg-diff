@@ -40,7 +40,13 @@ function M.set_marked_lines(buf, namespace, lines, marks)
         local row, from, to, group = mark[1], mark[2], mark[3], mark[4]
         to = math.min(to, #lines[row])
         if group and from < to then
-            vim.api.nvim_buf_set_extmark(buf, namespace, row - 1, from, { end_col = to, hl_group = group })
+            vim.api.nvim_buf_set_extmark(
+                buf,
+                namespace,
+                row - 1,
+                from,
+                { end_col = to, hl_group = group }
+            )
         end
     end
 end

@@ -22,7 +22,11 @@ end
 -- Tab moves focus to the next pane: files -> commits -> before -> after -> message -> files.
 local function cycle_focus(current_win)
     local order = {
-        session.wins.files, session.wins.log, session.wins.diff_old, session.wins.diff, session.wins.message,
+        session.wins.files,
+        session.wins.log,
+        session.wins.diff_old,
+        session.wins.diff,
+        session.wins.message,
     }
     for i, win in ipairs(order) do
         if win == current_win then
@@ -173,7 +177,8 @@ local function find_root()
     -- Only a normal file buffer has a path worth looking at: terminals, oil://, fugitive://
     -- and similar buffers have names that are not paths (vim.fs would raise on them).
     if not vim.uv.cwd() then
-        return nil, "the current directory no longer exists (it was deleted or moved): `:cd` somewhere valid"
+        return nil,
+            "the current directory no longer exists (it was deleted or moved): `:cd` somewhere valid"
     end
     local buf = vim.api.nvim_get_current_buf()
     local name = vim.api.nvim_buf_get_name(buf)
@@ -187,7 +192,8 @@ local function find_root()
         end
     end
     if not vim.uv.cwd() then
-        return nil, "the current directory no longer exists (it was deleted or moved): `:cd` somewhere valid"
+        return nil,
+            "the current directory no longer exists (it was deleted or moved): `:cd` somewhere valid"
     end
     return hg.root(vim.fn.getcwd())
 end
@@ -219,7 +225,10 @@ function M.open()
 
     local root, problem = find_root()
     if not root then
-        vim.notify("hgdiff: " .. (problem or "not inside a Mercurial repository"), vim.log.levels.WARN)
+        vim.notify(
+            "hgdiff: " .. (problem or "not inside a Mercurial repository"),
+            vim.log.levels.WARN
+        )
         return
     end
 

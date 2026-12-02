@@ -28,7 +28,8 @@ helpers:write("def helper(): pass\n")
 helpers:close()
 
 local ui = require("ui")
-local pane, lines, title, wait_for, showing, select_file = ui.pane, ui.lines, ui.title, ui.wait_for, ui.showing, ui.select_file
+local pane, lines, title, wait_for, showing, select_file =
+    ui.pane, ui.lines, ui.title, ui.wait_for, ui.showing, ui.select_file
 
 local tabs_before = #vim.api.nvim_list_tabpages()
 local laststatus_before = vim.o.laststatus
@@ -43,11 +44,15 @@ describe("side-by-side layout", function()
     it("has the old and new version next to each other, with the message below", function()
         local old, new = pane("diff_old"), pane("diff")
         local message = pane("message")
-        local old_pos, new_pos = vim.api.nvim_win_get_position(old), vim.api.nvim_win_get_position(new)
+        local old_pos, new_pos =
+            vim.api.nvim_win_get_position(old), vim.api.nvim_win_get_position(new)
         eq(old_pos[1], new_pos[1], "same row")
         truthy(old_pos[2] < new_pos[2], "old is left of new")
         truthy(vim.api.nvim_win_get_position(message)[1] > new_pos[1], "message below the diff")
-        truthy(math.abs(vim.api.nvim_win_get_width(old) - vim.api.nvim_win_get_width(new)) <= 1, "equal widths")
+        truthy(
+            math.abs(vim.api.nvim_win_get_width(old) - vim.api.nvim_win_get_width(new)) <= 1,
+            "equal widths"
+        )
     end)
 
     it("shows the first changed file as soon as the list is loaded", function()

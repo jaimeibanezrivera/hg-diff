@@ -15,18 +15,27 @@ describe("where the two sides of a diff come from", function()
     end)
 
     it("has no old side for an added file", function()
-        eq({ old = nil, new = { rev = "7", path = "a.lua" } }, sources({ file = "a.lua", status = "A" }, { rev = "7" }))
+        eq(
+            { old = nil, new = { rev = "7", path = "a.lua" } },
+            sources({ file = "a.lua", status = "A" }, { rev = "7" })
+        )
     end)
 
     it("has no new side for a removed file", function()
-        eq({ old = { rev = "p1(7)", path = "a.lua" }, new = nil }, sources({ file = "a.lua", status = "R" }, { rev = "7" }))
+        eq(
+            { old = { rev = "p1(7)", path = "a.lua" }, new = nil },
+            sources({ file = "a.lua", status = "R" }, { rev = "7" })
+        )
     end)
 
     it("starts a renamed file from the file it came from", function()
         eq({
             old = { rev = "p1(7)", path = "old name.lua" },
             new = { rev = "7", path = "new name.lua" },
-        }, sources({ file = "new name.lua", status = "A", from = "old name.lua" }, { rev = "7" }))
+        }, sources(
+            { file = "new name.lua", status = "A", from = "old name.lua" },
+            { rev = "7" }
+        ))
     end)
 
     it("compares the working copy with its parent, and reads the new side from disk", function()
@@ -37,11 +46,17 @@ describe("where the two sides of a diff come from", function()
     end)
 
     it("shows a file that is missing from disk with an empty new side", function()
-        eq({ old = { rev = ".", path = "Makefile" }, new = nil }, sources({ file = "Makefile", status = "!" }, {}))
+        eq(
+            { old = { rev = ".", path = "Makefile" }, new = nil },
+            sources({ file = "Makefile", status = "!" }, {})
+        )
     end)
 
     it("shows an untracked file as all new", function()
-        eq({ old = nil, new = { working = true, path = "notes.txt" } }, sources({ file = "notes.txt", status = "?" }, {}))
+        eq(
+            { old = nil, new = { working = true, path = "notes.txt" } },
+            sources({ file = "notes.txt", status = "?" }, {})
+        )
     end)
 
     it("handles a rename in the working copy", function()
@@ -96,7 +111,10 @@ describe("status with copies", function()
     end)
 
     it("copes with spaces in names, and with no output", function()
-        eq({ { status = "A", path = "my copy.txt", from = "my file.txt" } }, hg.parse_status("A my copy.txt\n  my file.txt\n"))
+        eq(
+            { { status = "A", path = "my copy.txt", from = "my file.txt" } },
+            hg.parse_status("A my copy.txt\n  my file.txt\n")
+        )
         eq({}, hg.parse_status(""))
     end)
 end)

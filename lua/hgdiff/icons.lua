@@ -39,7 +39,8 @@ function M.file(name)
     if p then
         local ok, icon, hl
         if p.kind == "devicons" then
-            ok, icon, hl = pcall(p.mod.get_icon, name, vim.fn.fnamemodify(name, ":e"), { default = true })
+            ok, icon, hl =
+                pcall(p.mod.get_icon, name, vim.fn.fnamemodify(name, ":e"), { default = true })
         else
             ok, icon, hl = pcall(p.mod.get, "file", name)
         end

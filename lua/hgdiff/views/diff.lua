@@ -25,7 +25,8 @@ M.MAX_BYTES = 2 * 1024 * 1024
 -- (an added file has no old side, a removed or missing file has no new side).
 function M.sources(row, source)
     local parent = source.rev and ("p1(" .. source.rev .. ")") or "."
-    local new_ref = source.rev and { rev = tostring(source.rev), path = row.file } or { working = true, path = row.file }
+    local new_ref = source.rev and { rev = tostring(source.rev), path = row.file }
+        or { working = true, path = row.file }
     local old_ref = { rev = parent, path = row.file }
 
     local status = row.status
@@ -42,7 +43,10 @@ end
 
 -- Identifies what is shown, so that showing the same thing again can be skipped.
 function M.key(source, row)
-    return table.concat({ source.rev and tostring(source.rev) or "working copy", row.file, row.status or "" }, "\0")
+    return table.concat(
+        { source.rev and tostring(source.rev) or "working copy", row.file, row.status or "" },
+        "\0"
+    )
 end
 
 -- Whether text looks like a binary file.
@@ -188,7 +192,10 @@ function M.show_file(session, row, opts)
             return M.show_message(session, "File too large to show: " .. row.file)
         end
         if error_message then
-            return M.show_message(session, "Could not read " .. row.file .. ": " .. tostring(error_message))
+            return M.show_message(
+                session,
+                "Could not read " .. row.file .. ": " .. tostring(error_message)
+            )
         end
         if M.is_binary(old_text) or M.is_binary(new_text) then
             return M.show_message(session, "Binary file: " .. row.file)
@@ -211,12 +218,20 @@ function M.show_file(session, row, opts)
             done()
         end
     end
-    fetch(session, spec.old, received(function(text)
-        old_text = text
-    end))
-    fetch(session, spec.new, received(function(text)
-        new_text = text
-    end))
+    fetch(
+        session,
+        spec.old,
+        received(function(text)
+            old_text = text
+        end)
+    )
+    fetch(
+        session,
+        spec.new,
+        received(function(text)
+            new_text = text
+        end)
+    )
 end
 
 return M

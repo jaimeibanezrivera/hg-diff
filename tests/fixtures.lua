@@ -1,7 +1,8 @@
 -- Throwaway Mercurial repositories for the tests.
 local M = {}
 
-local script = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h") .. "/scripts/make-test-repo.sh"
+local script = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h")
+    .. "/scripts/make-test-repo.sh"
 
 -- The standard repository from scripts/make-test-repo.sh: four authors, branches, a merge, a
 -- rename, every phase, and a working copy with every kind of change.
@@ -29,8 +30,14 @@ function M.empty_repo()
     local repo = { root = root }
 
     function repo.hg(...)
-        local result = vim.system({ "hg", ... }, { cwd = root, env = { HGPLAIN = "1", HGRCPATH = "" }, text = true }):wait()
-        assert(result.code == 0, "hg " .. table.concat({ ... }, " ") .. " failed: " .. (result.stderr or ""))
+        local result = vim.system(
+            { "hg", ... },
+            { cwd = root, env = { HGPLAIN = "1", HGRCPATH = "" }, text = true }
+        ):wait()
+        assert(
+            result.code == 0,
+            "hg " .. table.concat({ ... }, " ") .. " failed: " .. (result.stderr or "")
+        )
     end
 
     function repo.write(path, text)
@@ -41,7 +48,16 @@ function M.empty_repo()
     end
 
     function repo.commit(message)
-        repo.hg("commit", "-A", "-m", message, "-u", "Test <test@example.com>", "-d", "2024-01-01 12:00 +0000")
+        repo.hg(
+            "commit",
+            "-A",
+            "-m",
+            message,
+            "-u",
+            "Test <test@example.com>",
+            "-d",
+            "2024-01-01 12:00 +0000"
+        )
     end
 
     function repo.cleanup()

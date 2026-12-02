@@ -6,7 +6,13 @@ local describe, it, eq, truthy = t.describe, t.it, t.eq, t.truthy
 
 local function commit(fields)
     return vim.tbl_extend("force", {
-        rev = "1", graph = "o  ", author = "alice", topic = "", phase = "draft", branch = "default", desc = "message",
+        rev = "1",
+        graph = "o  ",
+        author = "alice",
+        topic = "",
+        phase = "draft",
+        branch = "default",
+        desc = "message",
     }, fields or {})
 end
 
@@ -16,7 +22,13 @@ local BLANK = string.rep(" ", 12)
 local function entries()
     return {
         commit({ rev = "578", graph = "o  ", author = "alice", desc = "top" }),
-        commit({ rev = "577", graph = "| o  ", author = "bob", topic = "search", desc = "topic work" }),
+        commit({
+            rev = "577",
+            graph = "| o  ",
+            author = "bob",
+            topic = "search",
+            desc = "topic work",
+        }),
         { text = "|\\" },
         commit({ rev = "12", graph = "| | o  ", author = "carla", desc = "old" }),
     }
@@ -91,7 +103,8 @@ describe("log topic tag", function()
     end)
 
     it("shortens the message with an ellipsis to make room for the tag", function()
-        local lines = build({ commit({ rev = "1", topic = "search", desc = string.rep("long ", 20) }) }, 40)
+        local lines =
+            build({ commit({ rev = "1", topic = "search", desc = string.rep("long ", 20) }) }, 40)
         eq(40, vim.fn.strdisplaywidth(lines[2]))
         truthy(vim.endswith(lines[2], "[search]"))
         truthy(lines[2]:find("…", 1, true), "expected an ellipsis")

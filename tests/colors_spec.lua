@@ -4,7 +4,11 @@ local colors = require("hgdiff.colors")
 local describe, it, eq, truthy = t.describe, t.it, t.eq, t.truthy
 
 local function entry(fields)
-    return vim.tbl_extend("force", { topic = "", phase = "draft", branch = "default" }, fields or {})
+    return vim.tbl_extend(
+        "force",
+        { topic = "", phase = "draft", branch = "default" },
+        fields or {}
+    )
 end
 
 describe("commit colours", function()
@@ -58,7 +62,10 @@ describe("commit colours", function()
             local state = colors.new_state()
             for i = 1, 60 do
                 local group = colors.for_commit(state, entry({ topic = "t" .. i }))
-                truthy(vim.api.nvim_get_hl(0, { name = group }).fg, group .. " has no colour on a " .. background .. " background")
+                truthy(
+                    vim.api.nvim_get_hl(0, { name = group }).fg,
+                    group .. " has no colour on a " .. background .. " background"
+                )
             end
         end
     end)

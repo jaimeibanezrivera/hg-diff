@@ -44,7 +44,10 @@ describe("files pane lines", function()
     end)
 
     it("gives each file row its status and, for a rename, where it came from", function()
-        local _, rows = files_view.build({ { status = "A", path = "new.lua", from = "old.lua" } }, {})
+        local _, rows = files_view.build(
+            { { status = "A", path = "new.lua", from = "old.lua" } },
+            {}
+        )
         eq({ [1] = { file = "new.lua", status = "A", from = "old.lua" } }, rows)
     end)
 
@@ -60,9 +63,12 @@ describe("files pane lines", function()
 
     it("colours the status letter by status", function()
         local _, _, marks = files_view.build(files, {})
-        eq({ 3, 0, 1, "HgdiffStatusAdded" }, vim.tbl_filter(function(m)
-            return m[1] == 3
-        end, marks)[1])
+        eq(
+            { 3, 0, 1, "HgdiffStatusAdded" },
+            vim.tbl_filter(function(m)
+                return m[1] == 3
+            end, marks)[1]
+        )
         eq("HgdiffStatusModified", groups_on(marks, 4)[1])
     end)
 
@@ -101,14 +107,20 @@ describe("files pane lines", function()
         local lines, _, marks = files_view.build({ file("M", "a.lua") }, {})
         -- Without an icon plugin (as here) a generic file glyph is used.
         eq("M " .. vim.fn.nr2char(0xf016) .. " a.lua", lines[1])
-        truthy(vim.tbl_contains(groups_on(marks, 1), "HgdiffFileIcon"), "the icon should be coloured")
+        truthy(
+            vim.tbl_contains(groups_on(marks, 1), "HgdiffFileIcon"),
+            "the icon should be coloured"
+        )
         config.setup({ icons = false })
     end)
 
     it("uses a folder glyph that shows whether the directory is open", function()
         config.setup({ icons = true })
         local open = files_view.build({ file("M", "a/b.lua"), file("M", "a/c.lua") }, {})
-        local folded = files_view.build({ file("M", "a/b.lua"), file("M", "a/c.lua") }, { a = true })
+        local folded = files_view.build(
+            { file("M", "a/b.lua"), file("M", "a/c.lua") },
+            { a = true }
+        )
         eq("  " .. vim.fn.nr2char(0xf07c) .. " a/", open[1])
         eq("  " .. vim.fn.nr2char(0xf07b) .. " a/", folded[1])
         config.setup({ icons = false })
@@ -151,12 +163,22 @@ describe("files pane line counts", function()
     end)
 
     it("shows only the side that has lines", function()
-        local lines = files_view.build({ file("R", "gone.txt") }, {}, { ["gone.txt"] = { added = 0, removed = 2 } }, width)
+        local lines = files_view.build(
+            { file("R", "gone.txt") },
+            {},
+            { ["gone.txt"] = { added = 0, removed = 2 } },
+            width
+        )
         truthy(vim.endswith(lines[1], "-2") and not lines[1]:find("+", 1, true), lines[1])
     end)
 
     it("shows nothing for a file with no changed lines, such as a pure rename", function()
-        local lines = files_view.build({ file("A", "x.txt") }, {}, { ["x.txt"] = { added = 0, removed = 0 } }, width)
+        local lines = files_view.build(
+            { file("A", "x.txt") },
+            {},
+            { ["x.txt"] = { added = 0, removed = 0 } },
+            width
+        )
         eq({ "A x.txt" }, lines)
     end)
 
@@ -173,7 +195,12 @@ describe("files pane line counts", function()
     end)
 
     it("shows nothing for files without counts, such as untracked and missing ones", function()
-        local lines = files_view.build({ file("?", "notes.txt"), file("!", "Makefile") }, {}, {}, width)
+        local lines = files_view.build(
+            { file("?", "notes.txt"), file("!", "Makefile") },
+            {},
+            {},
+            width
+        )
         eq({ "! Makefile", "? notes.txt" }, lines)
     end)
 
@@ -191,13 +218,23 @@ describe("files pane line counts", function()
     end)
 
     it("colours 'bin' as a note, not as an addition", function()
-        local lines, _, marks = files_view.build({ file("A", "logo.png") }, {}, { ["logo.png"] = { binary = true } }, width)
+        local lines, _, marks = files_view.build(
+            { file("A", "logo.png") },
+            {},
+            { ["logo.png"] = { binary = true } },
+            width
+        )
         truthy(has_mark(marks, 1, #lines[1] - 3, #lines[1], "HgdiffDiffBinary"))
     end)
 
     it("cuts a long file name short so the numbers always fit", function()
         local name = "a_very_long_file_name_indeed.lua"
-        local lines = files_view.build({ file("M", name) }, {}, { [name] = { added = 5, removed = 0 } }, 24)
+        local lines = files_view.build(
+            { file("M", name) },
+            {},
+            { [name] = { added = 5, removed = 0 } },
+            24
+        )
         eq(24, dw(lines[1]))
         truthy(vim.endswith(lines[1], "+5"), lines[1])
         truthy(lines[1]:find("…", 1, true), "expected an ellipsis: " .. lines[1])
@@ -207,7 +244,12 @@ describe("files pane line counts", function()
         -- Directory names are coloured (file names are not), so this shows whether the colour
         -- is cut along with the name instead of spilling over the gap and the numbers.
         local path = "a_very_long_directory_name_here/x.lua"
-        local lines, _, marks = files_view.build({ file("M", path) }, {}, { [path] = { added = 5, removed = 0 } }, 24)
+        local lines, _, marks = files_view.build(
+            { file("M", path) },
+            {},
+            { [path] = { added = 5, removed = 0 } },
+            24
+        )
         eq(24, dw(lines[1]))
         truthy(vim.endswith(lines[1], "+5"), lines[1])
         local cut = lines[1]:find("…", 1, true) + #"…" - 1
@@ -245,6 +287,13 @@ describe("files pane title", function()
     end)
 
     it("names the commit and never mentions untracked files for one", function()
-        eq("Commit 577 (3)", files_view.title({ rev = "577" }, false, { file("A", "a"), file("A", "b"), file("M", "c") }))
+        eq(
+            "Commit 577 (3)",
+            files_view.title(
+                { rev = "577" },
+                false,
+                { file("A", "a"), file("A", "b"), file("M", "c") }
+            )
+        )
     end)
 end)

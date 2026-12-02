@@ -24,7 +24,10 @@ function M.eq(expected, actual, message)
     if not vim.deep_equal(expected, actual) then
         error(
             (message and (message .. "\n") or "")
-                .. "expected: " .. vim.inspect(expected) .. "\n  actual: " .. vim.inspect(actual),
+                .. "expected: "
+                .. vim.inspect(expected)
+                .. "\n  actual: "
+                .. vim.inspect(actual),
             2
         )
     end

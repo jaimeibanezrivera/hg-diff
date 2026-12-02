@@ -64,7 +64,9 @@ describe("choosing a commit", function()
             ui.select_commit("5")
             wait_for(function()
                 local win = pane("diff")
-                return win ~= nil and vim.wo[win].diff and title("diff"):find("After · ", 1, true) ~= nil
+                return win ~= nil
+                    and vim.wo[win].diff
+                    and title("diff"):find("After · ", 1, true) ~= nil
                     and title("diff") ~= "After · (none)"
             end)
             truthy(vim.wo[pane("diff_old")].diff)
@@ -108,29 +110,32 @@ describe("refresh", function()
 end)
 
 describe("reloading the file list", function()
-    it("does not reset the diff you are looking at, for example when untracked files are toggled", function()
-        local repo = fixtures.empty_repo()
-        local original = {}
-        for i = 1, 30 do
-            original[i] = "line " .. i
-        end
-        repo.write("a.txt", table.concat(original, "\n") .. "\n")
-        repo.commit("first")
-        original[28] = "changed 28"
-        repo.write("a.txt", table.concat(original, "\n") .. "\n")
-        ui.with_session(repo.root, function()
-            wait_for(ui.showing("a.txt"))
-            local win = pane("diff")
-            -- Showing a file starts on its first change; move away from it.
-            vim.api.nvim_win_set_cursor(win, { 5, 0 })
+    it(
+        "does not reset the diff you are looking at, for example when untracked files are toggled",
+        function()
+            local repo = fixtures.empty_repo()
+            local original = {}
+            for i = 1, 30 do
+                original[i] = "line " .. i
+            end
+            repo.write("a.txt", table.concat(original, "\n") .. "\n")
+            repo.commit("first")
+            original[28] = "changed 28"
+            repo.write("a.txt", table.concat(original, "\n") .. "\n")
+            ui.with_session(repo.root, function()
+                wait_for(ui.showing("a.txt"))
+                local win = pane("diff")
+                -- Showing a file starts on its first change; move away from it.
+                vim.api.nvim_win_set_cursor(win, { 5, 0 })
 
-            vim.api.nvim_set_current_win((pane("files")))
-            ui.press("u") -- reloads the file list
-            vim.wait(600) -- long enough for the reloaded list, and for a re-render if there were one
-            eq(5, vim.api.nvim_win_get_cursor(win)[1], "the diff was left alone")
-        end)
-        repo.cleanup()
-    end)
+                vim.api.nvim_set_current_win((pane("files")))
+                ui.press("u") -- reloads the file list
+                vim.wait(600) -- long enough for the reloaded list, and for a re-render if there were one
+                eq(5, vim.api.nvim_win_get_cursor(win)[1], "the diff was left alone")
+            end)
+            repo.cleanup()
+        end
+    )
 end)
 
 describe("panes", function()

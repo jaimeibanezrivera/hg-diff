@@ -106,12 +106,20 @@ function M.log(root, limit, callback)
     run(root, {
         -- The graph is parsed by character, so use the default node and lane characters
         -- even when the user's hgrc changes them.
-        "--config", "ui.graphnodetemplate={graphnode}",
-        "--config", "experimental.graphstyle.parent=|",
-        "--config", "experimental.graphstyle.grandparent=:",
-        "--config", "experimental.graphstyle.missing=~",
-        "log", "-G", "-l", tostring(limit),
-        "-T", "{rev}\t{author|user}\t{topic}\t{phase}\t{branch}\t{desc|firstline}\n",
+        "--config",
+        "ui.graphnodetemplate={graphnode}",
+        "--config",
+        "experimental.graphstyle.parent=|",
+        "--config",
+        "experimental.graphstyle.grandparent=:",
+        "--config",
+        "experimental.graphstyle.missing=~",
+        "log",
+        "-G",
+        "-l",
+        tostring(limit),
+        "-T",
+        "{rev}\t{author|user}\t{topic}\t{phase}\t{branch}\t{desc|firstline}\n",
     }, function(out, err)
         if not out then
             return callback(nil, err)
@@ -123,8 +131,13 @@ function M.log(root, limit, callback)
                 line:match("^(.-)(%d+)\t([^\t]*)\t([^\t]*)\t([^\t]*)\t([^\t]*)\t(.*)$")
             if rev then
                 table.insert(entries, {
-                    rev = rev, graph = graph, author = author, topic = topic,
-                    phase = phase, branch = branch, desc = desc,
+                    rev = rev,
+                    graph = graph,
+                    author = author,
+                    topic = topic,
+                    phase = phase,
+                    branch = branch,
+                    desc = desc,
                 })
             elseif not line:match("^[| ]+$") then
                 table.insert(entries, { text = line })
@@ -138,8 +151,11 @@ end
 function M.commit_details(root, rev, callback)
     cached("details:" .. rev, function(done)
         run(root, {
-            "log", "-r", tostring(rev),
-            "-T", "{node|short}\t{author}\t{date|isodate}\t{desc}",
+            "log",
+            "-r",
+            tostring(rev),
+            "-T",
+            "{node|short}\t{author}\t{date|isodate}\t{desc}",
         }, function(out, err)
             if not out then
                 return done(nil, err)

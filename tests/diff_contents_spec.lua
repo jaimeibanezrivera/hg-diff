@@ -74,9 +74,15 @@ describe("file contents", function()
 
     it("starts on a change at the very first line, even when more changes follow", function()
         local repo = fixtures.empty_repo()
-        repo.write("a.txt", "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\neleven\ntwelve\n")
+        repo.write(
+            "a.txt",
+            "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\neleven\ntwelve\n"
+        )
         repo.commit("first")
-        repo.write("a.txt", "ONE\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\neleven\nTWELVE\n")
+        repo.write(
+            "a.txt",
+            "ONE\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\neleven\nTWELVE\n"
+        )
         ui.with_session(repo.root, function()
             wait_for(ui.showing("a.txt"))
             eq(1, vim.api.nvim_win_get_cursor((pane("diff")))[1])
@@ -109,7 +115,10 @@ describe("diff colours read the right way round", function()
         ui.with_session(repo.root, function()
             wait_for(ui.showing("a.txt"))
             local old, new = pane("diff_old"), pane("diff")
-            truthy(vim.wo[old].winhighlight:find("DiffAdd:HgdiffDiffOnlyBefore", 1, true), vim.wo[old].winhighlight)
+            truthy(
+                vim.wo[old].winhighlight:find("DiffAdd:HgdiffDiffOnlyBefore", 1, true),
+                vim.wo[old].winhighlight
+            )
             truthy(vim.wo[old].winhighlight:find("DiffDelete:HgdiffDiffFiller", 1, true))
             eq("DiffDelete:HgdiffDiffFiller", vim.wo[new].winhighlight)
             eq("DiffDelete", vim.api.nvim_get_hl(0, { name = "HgdiffDiffOnlyBefore" }).link)

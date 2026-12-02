@@ -15,15 +15,23 @@ function M.check()
     local hg = require("hgdiff.hg")
     if hg.is_available() then
         local version = vim.system({ "hg", "--version", "-q" }, { text = true }):wait()
-        health.ok((vim.split(version.stdout or "", "\n")[1]) ~= "" and vim.split(version.stdout, "\n")[1] or "hg found")
+        health.ok(
+            vim.split(version.stdout or "", "\n")[1] ~= "" and vim.split(version.stdout, "\n")[1]
+                or "hg found"
+        )
     else
-        health.error("`hg` was not found on your PATH", { "Install Mercurial: https://www.mercurial-scm.org/downloads" })
+        health.error(
+            "`hg` was not found on your PATH",
+            { "Install Mercurial: https://www.mercurial-scm.org/downloads" }
+        )
     end
 
     if vim.uv.cwd() and hg.root(vim.fn.getcwd()) then
         health.ok("the current directory is inside a Mercurial repository")
     else
-        health.info("the current directory is not inside a Mercurial repository (run :HgDiff from one)")
+        health.info(
+            "the current directory is not inside a Mercurial repository (run :HgDiff from one)"
+        )
     end
 
     if pcall(require, "nvim-web-devicons") or pcall(require, "mini.icons") then
@@ -32,7 +40,9 @@ function M.check()
         health.info("no icon plugin (nvim-web-devicons or mini.icons): generic icons are used")
     end
 
-    health.info("syntax: treesitter is used when a parser exists for the file, Vim regex syntax otherwise")
+    health.info(
+        "syntax: treesitter is used when a parser exists for the file, Vim regex syntax otherwise"
+    )
 end
 
 return M

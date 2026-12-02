@@ -49,7 +49,10 @@ function M.title(source, show_untracked, files)
         end
     end
 
-    local text = (source.rev and ("Commit " .. source.rev) or "Working copy") .. " (" .. tracked .. ")"
+    local text = (source.rev and ("Commit " .. source.rev) or "Working copy")
+        .. " ("
+        .. tracked
+        .. ")"
     if not source.rev then
         if not show_untracked then
             text = text .. " · u: show untracked"
@@ -132,7 +135,11 @@ function M.build(files, collapsed, stats, width)
             for i = first_mark, #marks do
                 marks[i][3] = math.min(marks[i][3], #fitted)
             end
-            text = fitted .. string.rep(" ", math.max(width - vim.fn.strdisplaywidth(fitted) - right_width, 1))
+            text = fitted
+                .. string.rep(
+                    " ",
+                    math.max(width - vim.fn.strdisplaywidth(fitted) - right_width, 1)
+                )
             for _, part in ipairs(right) do
                 if part[2] then
                     table.insert(marks, { lnum, #text, #text + #part[1], part[2] })
@@ -164,7 +171,10 @@ function M.build(files, collapsed, stats, width)
             if icon then
                 table.insert(parts, { icon .. " ", icon_hl })
             end
-            table.insert(parts, { node.name, node.status == "?" and "HgdiffStatusUntracked" or nil })
+            table.insert(
+                parts,
+                { node.name, node.status == "?" and "HgdiffStatusUntracked" or nil }
+            )
             add_line(
                 parts,
                 { file = node.path, status = node.status, from = node.from },
@@ -189,7 +199,8 @@ function M.draw(session)
 
     local win = session.wins.files
     local width = vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_width(win) or nil
-    local lines, rows, marks = M.build(session.files_data, session.collapsed, session.file_stats, width)
+    local lines, rows, marks =
+        M.build(session.files_data, session.collapsed, session.file_stats, width)
 
     local cursor = vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_cursor(win) or nil
 

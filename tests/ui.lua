@@ -91,7 +91,10 @@ function M.enter_on(name, text, opts)
             return nil
         end
         for number, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
-            if line:find(text, 1, not (opts and opts.pattern)) and not (opts and opts.skip_directories and line:find("/$")) then
+            if
+                line:find(text, 1, not (opts and opts.pattern))
+                and not (opts and opts.skip_directories and line:find("/$"))
+            then
                 return win, number
             end
         end
