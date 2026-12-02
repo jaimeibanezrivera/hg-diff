@@ -43,13 +43,18 @@ describe("files pane lines", function()
         }, lines)
     end)
 
+    it("gives each file row its status and, for a rename, where it came from", function()
+        local _, rows = files_view.build({ { status = "A", path = "new.lua", from = "old.lua" } }, {})
+        eq({ [1] = { file = "new.lua", status = "A", from = "old.lua" } }, rows)
+    end)
+
     it("says what Enter does on each line", function()
         local _, rows = files_view.build(files, {})
         eq({
             [1] = { dir = "src" },
             [2] = { dir = "src/lib" },
-            [3] = { file = "src/lib/added.lua" },
-            [4] = { file = "src/main.lua" },
+            [3] = { file = "src/lib/added.lua", status = "A" },
+            [4] = { file = "src/main.lua", status = "M" },
         }, rows)
     end)
 

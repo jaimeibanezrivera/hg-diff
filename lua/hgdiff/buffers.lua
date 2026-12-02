@@ -1,8 +1,12 @@
 -- Small helpers for the scratch buffers used by the hgdiff panes.
 local M = {}
 
-function M.scratch(filetype)
+-- A throwaway buffer for a pane. `pane` is remembered in vim.b.hgdiff_pane, which is how the
+-- panes are told apart: the two sides of the diff share one file type, so that a statusline plugin
+-- configured for "hgdiff-diff" treats both alike.
+function M.scratch(filetype, pane)
     local buf = vim.api.nvim_create_buf(false, true)
+    vim.b[buf].hgdiff_pane = pane
     vim.bo[buf].bufhidden = "wipe"
     vim.bo[buf].buftype = "nofile"
     vim.bo[buf].swapfile = false
