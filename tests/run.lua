@@ -8,7 +8,7 @@ package.path = root .. "/tests/?.lua;" .. package.path
 local filter = arg and arg[1]
 local harness = require("harness")
 for _, file in ipairs(vim.fn.glob(root .. "/tests/*_spec.lua", false, true)) do
-    if not filter or file:find(filter, 1, true) then
+    if not filter or vim.fs.basename(file):find(filter, 1, true) then
         dofile(file)
     end
 end

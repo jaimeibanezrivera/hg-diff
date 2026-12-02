@@ -101,7 +101,7 @@ end
 
 -- Turns a list of { status, path } into what the pane shows:
 --   lines   the text of each line
---   rows    what Enter does on each line: { dir = path } or { file = path }
+--   rows    what Enter does on each line: { dir = path } or { file = path, status, from }
 --   marks   { row, from, to, group } ranges to colour
 -- `collapsed` is a set of directory paths that are folded. `stats` (optional) holds the added
 -- and removed lines per file from hg.diff_stats; with a `width` they are shown right-aligned,
@@ -165,7 +165,11 @@ function M.build(files, collapsed, stats, width)
                 table.insert(parts, { icon .. " ", icon_hl })
             end
             table.insert(parts, { node.name, node.status == "?" and "HgdiffStatusUntracked" or nil })
-            add_line(parts, { file = node.path }, stats and stat_parts(stats[node.path]) or nil)
+            add_line(
+                parts,
+                { file = node.path, status = node.status, from = node.from },
+                stats and stat_parts(stats[node.path]) or nil
+            )
         end
     end
 
@@ -198,6 +202,24 @@ function M.draw(session)
     end
 end
 
+-- The file to show once the list is loaded: the one that was selected before if it is still
+-- there, otherwise the first one.
+local function default_row(session)
+    local lnums = vim.tbl_keys(session.file_rows)
+    table.sort(lnums)
+    local first
+    for _, lnum in ipairs(lnums) do
+        local row = session.file_rows[lnum]
+        if row.file then
+            first = first or row
+            if row.file == session.selected_path then
+                return row
+            end
+        end
+    end
+    return first
+end
+
 function M.render(session)
     latest_request = latest_request + 1
     local request = latest_request
@@ -219,6 +241,13 @@ function M.render(session)
         session.files_data = files
         files_ready = true
         M.draw(session)
+
+        local row = default_row(session)
+        if row then
+            session.actions.select_file(row, { auto = true })
+        else
+            session.actions.show_message("No changes")
+        end
     end
 
     -- The line counts arrive separately and may come before or after the file list. Without
@@ -250,7 +279,7 @@ function M.select(session)
         session.collapsed[row.dir] = not session.collapsed[row.dir] or nil
         M.draw(session)
     else
-        session.actions.select_file(row.file)
+        session.actions.select_file(row)
     end
 end
 

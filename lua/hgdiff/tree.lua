@@ -18,7 +18,9 @@ function M.build(files)
             node.dirs[parts[i]] = node.dirs[parts[i]] or new_dir(parts[i], dir_path)
             node = node.dirs[parts[i]]
         end
-        table.insert(node.files, { name = parts[#parts], path = file.path, status = file.status })
+        table.insert(node.files, {
+            name = parts[#parts], path = file.path, status = file.status, from = file.from,
+        })
     end
     return root
 end
@@ -44,7 +46,7 @@ end
 
 -- The nodes in display order: directories first, then files, each sorted by name.
 -- A node is { kind = "dir", depth, name, path, collapsed } or
---             { kind = "file", depth, name, path, status }.
+--             { kind = "file", depth, name, path, status, from }  (`from`: the rename source).
 -- `collapsed` is a set of directory paths (as shown, after compacting) whose content is hidden.
 function M.flatten(root, collapsed)
     local nodes = {}
@@ -67,6 +69,7 @@ function M.flatten(root, collapsed)
         for _, file in ipairs(node.files) do
             table.insert(nodes, {
                 kind = "file", depth = depth, name = file.name, path = file.path, status = file.status,
+                from = file.from,
             })
         end
     end

@@ -19,9 +19,11 @@ local function is_open()
     return session ~= nil and vim.api.nvim_tabpage_is_valid(session.tab)
 end
 
--- Tab moves focus to the next pane: files -> commits -> diff -> message -> files.
+-- Tab moves focus to the next pane: files -> commits -> before -> after -> message -> files.
 local function cycle_focus(current_win)
-    local order = { session.wins.files, session.wins.log, session.wins.diff, session.wins.message }
+    local order = {
+        session.wins.files, session.wins.log, session.wins.diff_old, session.wins.diff, session.wins.message,
+    }
     for i, win in ipairs(order) do
         if win == current_win then
             vim.api.nvim_set_current_win(order[i % #order + 1])
@@ -41,13 +43,21 @@ local actions = {}
 
 function actions.select_source(source)
     session.source = source.rev and { rev = source.rev } or {}
+    session.selected_path = nil
+    diff_view.show_message(session, "Loading...")
     files_view.render(session)
-    diff_view.render(session)
     message_view.render(session)
 end
 
-function actions.select_file(path)
-    diff_view.render(session, path)
+-- row is a files pane row: { file, status, from }. opts.auto marks a selection the plugin
+-- made itself (after loading the file list), which keeps what is already shown.
+function actions.select_file(row, opts)
+    session.selected_path = row.file
+    diff_view.show_file(session, row, opts)
+end
+
+function actions.show_message(text)
+    diff_view.show_message(session, text)
 end
 
 local function map_pane_keys()
@@ -59,6 +69,10 @@ local function map_pane_keys()
         files_view.select(session)
     end, { buffer = session.bufs.files, desc = "hgdiff: show file diff / fold directory" })
 
+    vim.keymap.set("n", "R", function()
+        M.refresh()
+    end, { buffer = session.bufs.files, desc = "hgdiff: refresh" })
+
     vim.keymap.set("n", "u", function()
         session.show_untracked = not session.show_untracked
         files_view.render(session)
@@ -67,12 +81,22 @@ end
 
 local function create_session(root)
     local bufs = {
-        log = buffers.scratch("hgdiff-log"),
-        files = buffers.scratch("hgdiff-files"),
-        diff = buffers.scratch("hgdiff-diff"),
-        message = buffers.scratch("hgdiff-message"),
+        log = buffers.scratch("hgdiff-log", "log"),
+        files = buffers.scratch("hgdiff-files", "files"),
+        diff_old = buffers.scratch("hgdiff-diff", "diff_old"),
+        diff = buffers.scratch("hgdiff-diff", "diff"),
+        message = buffers.scratch("hgdiff-message", "message"),
     }
-    local wins = layout.create(bufs)
+    local wins, err = layout.create(bufs)
+    if not wins then
+        for _, buf in pairs(bufs) do
+            if vim.api.nvim_buf_is_valid(buf) then
+                vim.api.nvim_buf_delete(buf, { force = true })
+            end
+        end
+        vim.notify("hgdiff: the window is too small to open (" .. err .. ")", vim.log.levels.ERROR)
+        return false
+    end
 
     session = {
         root = root,
@@ -112,6 +136,24 @@ local function create_session(root)
         end,
     })
 
+    -- Closing any one of the windows closes hgdiff as a whole: without one of them it would be
+    -- a broken layout that later answers could not be drawn in.
+    vim.api.nvim_create_autocmd("WinClosed", {
+        group = augroup,
+        callback = function(args)
+            if not session then
+                return
+            end
+            local closed = tonumber(args.match)
+            for _, name in ipairs({ "files", "log", "diff_old", "diff", "message" }) do
+                if session.wins[name] == closed then
+                    vim.schedule(M.close)
+                    return
+                end
+            end
+        end,
+    })
+
     -- The tab can be closed in ways other than q (:tabclose, :q on the last window, ...),
     -- and the global options hgdiff changed must be restored whichever way it happens.
     vim.api.nvim_create_autocmd("TabClosed", {
@@ -122,6 +164,8 @@ local function create_session(root)
             end
         end,
     })
+
+    return true
 end
 
 -- Repository of the current file, or of the working directory when the file is not in one.
@@ -134,6 +178,17 @@ local function find_root()
         end
     end
     return hg.root(vim.fn.getcwd())
+end
+
+-- Reloads everything: the log, the file list and the diff, e.g. after the working copy changed.
+function M.refresh()
+    if not is_open() then
+        return
+    end
+    session.shown_key = nil
+    log_view.render(session)
+    files_view.render(session)
+    message_view.render(session)
 end
 
 function M.open()
@@ -156,10 +211,11 @@ function M.open()
         return
     end
 
-    create_session(root)
+    if not create_session(root) then
+        return
+    end
     log_view.render(session)
     files_view.render(session)
-    diff_view.render(session)
     message_view.render(session)
     vim.api.nvim_set_current_win(session.wins.files)
 end

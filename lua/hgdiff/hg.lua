@@ -53,22 +53,30 @@ function M.root(path)
     return vim.fs.root(path, ".hg")
 end
 
--- Parses `hg status` output into { { status = "M", path = "a/b.h" }, ... }.
-local function parse_status(stdout)
+-- Parses `hg status -C` output into { { status = "M", path = "a/b.h" }, ... }.
+-- For a copied or renamed file, hg prints the source on the next line, indented; it is kept
+-- as `from`: { status = "A", path = "new.h", from = "old.h" }.
+function M.parse_status(stdout)
     local entries = {}
     for line in stdout:gmatch("[^\n]+") do
         local status, path = line:match("^(%S) (.+)$")
         if status then
             table.insert(entries, { status = status, path = path })
+        else
+            local source = line:match("^  (.+)$")
+            if source and #entries > 0 and entries[#entries].status == "A" then
+                entries[#entries].from = source
+            end
         end
     end
     return entries
 end
+local parse_status = M.parse_status
 
 -- Files with uncommitted changes in the working copy. Untracked files are only
 -- included when asked for, because finding them is the slow part on big repos.
 function M.working_files(root, include_untracked, callback)
-    local args = include_untracked and { "status" } or { "status", "-mard" }
+    local args = include_untracked and { "status", "-C" } or { "status", "-mard", "-C" }
     run(root, args, function(out, err)
         if not out then
             return callback(nil, err)
@@ -80,7 +88,7 @@ end
 -- Files touched by a given revision.
 function M.commit_files(root, rev, callback)
     cached("files:" .. rev, function(done)
-        run(root, { "status", "--change", tostring(rev) }, function(out, err)
+        run(root, { "status", "--change", tostring(rev), "-C" }, function(out, err)
             if not out then
                 return done(nil, err)
             end
@@ -218,17 +226,44 @@ function M.diff_stats(root, source, callback)
     end
 end
 
--- Unified git-style diff. source is { rev = "123" } or {} for the working copy.
--- path is optional and limits the diff to one file.
-function M.diff(root, source, path, callback)
-    local args = { "diff", "--git" }
-    if source.rev then
-        vim.list_extend(args, { "-c", tostring(source.rev) })
+-- The content of a file at a revision (a number or a revset such as "p1(5)" or "."), or the
+-- error hg gives when the file is not there.
+function M.cat(root, rev, path, callback)
+    run(root, { "cat", "-r", tostring(rev), "path:" .. path }, callback)
+end
+
+-- The largest working copy file that is read; read_file gives M.TOO_LARGE as the error for
+-- anything bigger.
+M.MAX_FILE_BYTES = 4 * 1024 * 1024
+M.TOO_LARGE = "file too large"
+
+-- Reads a file of the working copy without blocking. Line endings are normalised, like the
+-- output of `hg cat`.
+function M.read_file(root, path, callback)
+    local function finish(data, err)
+        vim.schedule(function()
+            callback(data, err)
+        end)
     end
-    if path then
-        vim.list_extend(args, { "--", path })
-    end
-    run(root, args, callback)
+
+    vim.uv.fs_open(root .. "/" .. path, "r", 438, function(open_err, fd)
+        if open_err then
+            return finish(nil, open_err)
+        end
+        vim.uv.fs_fstat(fd, function(stat_err, stat)
+            if stat_err or stat.size > M.MAX_FILE_BYTES then
+                vim.uv.fs_close(fd)
+                return finish(nil, stat_err or M.TOO_LARGE)
+            end
+            vim.uv.fs_read(fd, stat.size, 0, function(read_err, data)
+                vim.uv.fs_close(fd)
+                if read_err then
+                    return finish(nil, read_err)
+                end
+                finish((data:gsub("\r\n", "\n")))
+            end)
+        end)
+    end)
 end
 
 return M
