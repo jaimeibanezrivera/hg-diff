@@ -12,21 +12,21 @@ local M = {}
 -- Kept clear of grey, which is reserved for neutral and secret commits. Each colour has a
 -- variant for dark and for light backgrounds, all with enough contrast to read as text.
 local PALETTE = {
-    { name = "HgdiffLogPurple", dark = "#af5fd7", light = "#8e3fb5", ctermfg = 134 },
-    { name = "HgdiffLogLightBlue", dark = "#87d7ff", light = "#1976b8", ctermfg = 117 },
-    { name = "HgdiffLogDarkBlue", dark = "#5b8fd0", light = "#1d4e89", ctermfg = 68 },
-    { name = "HgdiffLogOrange", dark = "#ff9f1c", light = "#b85600", ctermfg = 214 },
-    { name = "HgdiffLogMagenta", dark = "#d65d9a", light = "#b02f74", ctermfg = 169 },
-    { name = "HgdiffLogTeal", dark = "#2ec4b6", light = "#0f766e", ctermfg = 43 },
-    { name = "HgdiffLogGold", dark = "#e9c46a", light = "#7a5f00", ctermfg = 221 },
-    { name = "HgdiffLogBrown", dark = "#cf8040", light = "#8c4a0f", ctermfg = 172 },
-    { name = "HgdiffLogCyan", dark = "#4cc9f0", light = "#00708f", ctermfg = 81 },
-    { name = "HgdiffLogViolet", dark = "#9b6ae0", light = "#5a189a", ctermfg = 98 },
-    { name = "HgdiffLogPink", dark = "#f72585", light = "#c9185d", ctermfg = 205 },
-    { name = "HgdiffLogIndigo", dark = "#7088f5", light = "#2f3fbf", ctermfg = 69 },
-    { name = "HgdiffLogLavender", dark = "#c77dff", light = "#7a52c7", ctermfg = 177 },
-    { name = "HgdiffLogSky", dark = "#00b4d8", light = "#006f9c", ctermfg = 38 },
-    { name = "HgdiffLogCoral", dark = "#ee6c4d", light = "#c2411f", ctermfg = 209 },
+    { name = "HgDiffLogPurple", dark = "#af5fd7", light = "#8e3fb5", ctermfg = 134 },
+    { name = "HgDiffLogLightBlue", dark = "#87d7ff", light = "#1976b8", ctermfg = 117 },
+    { name = "HgDiffLogDarkBlue", dark = "#5b8fd0", light = "#1d4e89", ctermfg = 68 },
+    { name = "HgDiffLogOrange", dark = "#ff9f1c", light = "#b85600", ctermfg = 214 },
+    { name = "HgDiffLogMagenta", dark = "#d65d9a", light = "#b02f74", ctermfg = 169 },
+    { name = "HgDiffLogTeal", dark = "#2ec4b6", light = "#0f766e", ctermfg = 43 },
+    { name = "HgDiffLogGold", dark = "#e9c46a", light = "#7a5f00", ctermfg = 221 },
+    { name = "HgDiffLogBrown", dark = "#cf8040", light = "#8c4a0f", ctermfg = 172 },
+    { name = "HgDiffLogCyan", dark = "#4cc9f0", light = "#00708f", ctermfg = 81 },
+    { name = "HgDiffLogViolet", dark = "#9b6ae0", light = "#5a189a", ctermfg = 98 },
+    { name = "HgDiffLogPink", dark = "#f72585", light = "#c9185d", ctermfg = 205 },
+    { name = "HgDiffLogIndigo", dark = "#7088f5", light = "#2f3fbf", ctermfg = 69 },
+    { name = "HgDiffLogLavender", dark = "#c77dff", light = "#7a52c7", ctermfg = 177 },
+    { name = "HgDiffLogSky", dark = "#00b4d8", light = "#006f9c", ctermfg = 38 },
+    { name = "HgDiffLogCoral", dark = "#ee6c4d", light = "#c2411f", ctermfg = 209 },
 }
 
 -- Extra colours generated after the palette runs out, then everything wraps around.
@@ -56,7 +56,7 @@ local function generated_hue(index)
 end
 
 local function generated_name(index)
-    return "HgdiffLogGenerated" .. index
+    return "HgDiffLogGenerated" .. index
 end
 
 -- Defines the highlight groups for the current 'background'. They use `default`, so a
@@ -68,19 +68,19 @@ function M.define(force)
         vim.api.nvim_set_hl(0, name, { fg = fg, ctermfg = ctermfg, default = not force })
     end
 
-    set("HgdiffLogSecret", dark and "#7c6f64" or "#8a8a8a", 8)
+    set("HgDiffLogSecret", dark and "#7c6f64" or "#8a8a8a", 8)
     -- Neutral on purpose: most commits are on default, so they should not stand out.
-    set("HgdiffLogNeutral", dark and "#b4b4b4" or "#555555", dark and 250 or 240)
-    vim.api.nvim_set_hl(0, "HgdiffLogCurrent", { bold = true, default = true })
+    set("HgDiffLogNeutral", dark and "#b4b4b4" or "#555555", dark and 250 or 240)
+    vim.api.nvim_set_hl(0, "HgDiffLogCurrent", { bold = true, default = true })
     -- Revision numbers, and lanes whose commit is not on the loaded page.
-    vim.api.nvim_set_hl(0, "HgdiffLogRev", { link = "Comment", default = true })
-    vim.api.nvim_set_hl(0, "HgdiffLogGraph", { link = "Comment", default = true })
+    vim.api.nvim_set_hl(0, "HgDiffLogRev", { link = "Comment", default = true })
+    vim.api.nvim_set_hl(0, "HgDiffLogGraph", { link = "Comment", default = true })
     -- Neovim colours a diff relative to each window: a line that only exists on the left is
     -- "added" there, and the filler that stands in for a line the other side has is "deleted".
     -- That reads backwards in a Before/After view, so each side maps them (see views/diff.lua):
     -- a line only in Before is red, a line only in After is green, and filler is just muted.
-    vim.api.nvim_set_hl(0, "HgdiffDiffOnlyBefore", { link = "DiffDelete", default = true })
-    vim.api.nvim_set_hl(0, "HgdiffDiffFiller", { link = "NonText", default = true })
+    vim.api.nvim_set_hl(0, "HgDiffDiffOnlyBefore", { link = "DiffDelete", default = true })
+    vim.api.nvim_set_hl(0, "HgDiffDiffFiller", { link = "NonText", default = true })
 
     for _, color in ipairs(PALETTE) do
         set(color.name, dark and color.dark or color.light, color.ctermfg)
@@ -119,15 +119,15 @@ function M.for_commit(state, entry)
         return colour_for(state, "topic:" .. entry.topic)
     end
     if entry.phase == "secret" then
-        return "HgdiffLogSecret"
+        return "HgDiffLogSecret"
     end
     if entry.branch == "default" then
-        return "HgdiffLogNeutral"
+        return "HgDiffLogNeutral"
     end
     return colour_for(state, "branch:" .. entry.branch)
 end
 
-local augroup = vim.api.nvim_create_augroup("hgdiff_colors", { clear = true })
+local augroup = vim.api.nvim_create_augroup("hg_diff_colors", { clear = true })
 vim.api.nvim_create_autocmd("ColorScheme", {
     group = augroup,
     callback = function()

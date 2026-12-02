@@ -1,24 +1,24 @@
--- Helpers for the tests that open the real hgdiff layout: finding panes, reading what they
+-- Helpers for the tests that open the real hg-diff layout: finding panes, reading what they
 -- show, pressing keys in them, and waiting for the asynchronous hg answers.
 local M = {}
 
-local hgdiff = require("hgdiff")
+local hg_diff = require("hg-diff")
 
 function M.open(root)
     vim.o.columns, vim.o.lines = 160, 45
     vim.cmd("cd " .. vim.fn.fnameescape(root))
-    hgdiff.open()
+    hg_diff.open()
 end
 
 function M.close()
-    hgdiff.close()
+    hg_diff.close()
 end
 
 -- The window and buffer of a pane ("files", "log", "diff_old", "diff", "message").
 function M.pane(name)
     for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
         local buf = vim.api.nvim_win_get_buf(win)
-        if vim.b[buf].hgdiff_pane == name then
+        if vim.b[buf].hg_diff_pane == name then
             return win, buf
         end
     end
@@ -57,6 +57,27 @@ function M.message(text)
     end
 end
 
+-- Opens hg-diff in the repository, waits until the commit and file lists are loaded (a test must
+-- not press Enter in them before), runs fn, and always closes hg-diff again.
+function M.with_session(root, fn)
+    M.open(root)
+    local ok, err = pcall(function()
+        M.wait_for(function()
+            local _, log_buf = M.pane("log")
+            local _, files_buf = M.pane("files")
+            return log_buf ~= nil
+                and vim.api.nvim_buf_line_count(log_buf) > 1
+                and vim.api.nvim_buf_get_lines(files_buf, 0, 1, false)[1] ~= "Loading..."
+        end)
+        fn()
+    end)
+    M.close()
+    vim.cmd("cd /")
+    if not ok then
+        error(err, 0)
+    end
+end
+
 function M.press(keys)
     vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(keys, true, false, true), "x", false)
 end
@@ -70,7 +91,10 @@ function M.enter_on(name, text, opts)
             return nil
         end
         for number, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
-            if line:find(text, 1, not (opts and opts.pattern)) and not (opts and opts.skip_directories and line:find("/$")) then
+            if
+                line:find(text, 1, not (opts and opts.pattern))
+                and not (opts and opts.skip_directories and line:find("/$"))
+            then
                 return win, number
             end
         end

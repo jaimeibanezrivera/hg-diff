@@ -1,15 +1,15 @@
 -- Bottom-left pane: the Mercurial graph log, loaded one page at a time.
 -- Enter selects a commit (or the working copy) and shows it in the diff pane.
 -- Enter on the footer line loads the next page of older commits.
--- What the pane shows is worked out in hgdiff.log_format; this file fetches and applies it.
-local hg = require("hgdiff.hg")
-local buffers = require("hgdiff.buffers")
-local colors = require("hgdiff.colors")
-local log_format = require("hgdiff.log_format")
+-- What the pane shows is worked out in hg-diff.log_format; this file fetches and applies it.
+local hg = require("hg-diff.hg")
+local buffers = require("hg-diff.buffers")
+local colors = require("hg-diff.colors")
+local log_format = require("hg-diff.log_format")
 
 local M = {}
 
-local NAMESPACE = vim.api.nvim_create_namespace("hgdiff_log")
+local NAMESPACE = vim.api.nvim_create_namespace("hg_diff_log")
 
 -- Each render gets a number; answers to older requests are ignored.
 local latest_request = 0
@@ -47,7 +47,7 @@ function M.render(session)
             return
         end
         if not entries then
-            vim.notify("hgdiff: " .. err, vim.log.levels.ERROR)
+            vim.notify("hg-diff: " .. err, vim.log.levels.ERROR)
             return
         end
         session.log_entries = entries

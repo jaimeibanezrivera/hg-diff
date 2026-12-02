@@ -1,19 +1,18 @@
--- Integration test of the side-by-side diff: opens the real layout on a real repository and
--- looks at the windows and buffers.
+-- The side-by-side diff on the standard test repository: the layout, the two versions of a
+-- modified, renamed or removed file, highlighting, and closing. Opens the real layout and looks at
+-- the windows and buffers.
 local t = require("harness")
-local hg = require("hgdiff.hg")
+local hg = require("hg-diff.hg")
 
 local describe, it, eq, truthy = t.describe, t.it, t.eq, t.truthy
 
 if not hg.is_available() then
-    io.stderr:write("skipping split_diff_spec: hg is not installed\n")
+    io.stderr:write("skipping side_by_side_spec: hg is not installed\n")
     return
 end
 
-local script = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h") .. "/scripts/make-test-repo.sh"
-local base = vim.fn.tempname()
-local root = base .. "/repo"
-assert(vim.system({ "bash", script, root }, { text = true }):wait().code == 0, "make-test-repo.sh failed")
+local standard = require("fixtures").standard_repo()
+local root = standard.root
 
 -- More working copy changes: a binary file and a rename with an edit.
 local function hg_run(...)
@@ -29,7 +28,8 @@ helpers:write("def helper(): pass\n")
 helpers:close()
 
 local ui = require("ui")
-local pane, lines, title, wait_for, showing, select_file = ui.pane, ui.lines, ui.title, ui.wait_for, ui.showing, ui.select_file
+local pane, lines, title, wait_for, showing, select_file =
+    ui.pane, ui.lines, ui.title, ui.wait_for, ui.showing, ui.select_file
 
 local tabs_before = #vim.api.nvim_list_tabpages()
 local laststatus_before = vim.o.laststatus
@@ -44,11 +44,15 @@ describe("side-by-side layout", function()
     it("has the old and new version next to each other, with the message below", function()
         local old, new = pane("diff_old"), pane("diff")
         local message = pane("message")
-        local old_pos, new_pos = vim.api.nvim_win_get_position(old), vim.api.nvim_win_get_position(new)
+        local old_pos, new_pos =
+            vim.api.nvim_win_get_position(old), vim.api.nvim_win_get_position(new)
         eq(old_pos[1], new_pos[1], "same row")
         truthy(old_pos[2] < new_pos[2], "old is left of new")
         truthy(vim.api.nvim_win_get_position(message)[1] > new_pos[1], "message below the diff")
-        truthy(math.abs(vim.api.nvim_win_get_width(old) - vim.api.nvim_win_get_width(new)) <= 1, "equal widths")
+        truthy(
+            math.abs(vim.api.nvim_win_get_width(old) - vim.api.nvim_win_get_width(new)) <= 1,
+            "equal widths"
+        )
     end)
 
     it("shows the first changed file as soon as the list is loaded", function()
@@ -155,4 +159,4 @@ describe("closing", function()
 end)
 
 vim.cmd("cd /")
-vim.fn.delete(base, "rf")
+standard.cleanup()

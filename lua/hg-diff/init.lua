@@ -1,19 +1,19 @@
 -- Entry point. Owns the session state and wires the panes together.
-local hg = require("hgdiff.hg")
-local layout = require("hgdiff.layout")
-local buffers = require("hgdiff.buffers")
-local log_view = require("hgdiff.views.log")
-local files_view = require("hgdiff.views.files")
-local diff_view = require("hgdiff.views.diff")
-local message_view = require("hgdiff.views.message")
-local config = require("hgdiff.config")
+local hg = require("hg-diff.hg")
+local layout = require("hg-diff.layout")
+local buffers = require("hg-diff.buffers")
+local log_view = require("hg-diff.views.log")
+local files_view = require("hg-diff.views.files")
+local diff_view = require("hg-diff.views.diff")
+local message_view = require("hg-diff.views.message")
+local config = require("hg-diff.config")
 
 local M = {}
 
 M.setup = config.setup
 
 local session = nil
-local augroup = vim.api.nvim_create_augroup("hgdiff_session", { clear = true })
+local augroup = vim.api.nvim_create_augroup("hg_diff_session", { clear = true })
 
 local function is_open()
     return session ~= nil and vim.api.nvim_tabpage_is_valid(session.tab)
@@ -22,7 +22,11 @@ end
 -- Tab moves focus to the next pane: files -> commits -> before -> after -> message -> files.
 local function cycle_focus(current_win)
     local order = {
-        session.wins.files, session.wins.log, session.wins.diff_old, session.wins.diff, session.wins.message,
+        session.wins.files,
+        session.wins.log,
+        session.wins.diff_old,
+        session.wins.diff,
+        session.wins.message,
     }
     for i, win in ipairs(order) do
         if win == current_win then
@@ -33,10 +37,10 @@ local function cycle_focus(current_win)
 end
 
 local function map_common_keys(buf)
-    vim.keymap.set("n", "q", M.close, { buffer = buf, desc = "Close hgdiff" })
+    vim.keymap.set("n", "q", M.close, { buffer = buf, desc = "Close hg-diff" })
     vim.keymap.set("n", "<Tab>", function()
         cycle_focus(vim.api.nvim_get_current_win())
-    end, { buffer = buf, desc = "Next hgdiff pane" })
+    end, { buffer = buf, desc = "Next hg-diff pane" })
 end
 
 local actions = {}
@@ -63,29 +67,29 @@ end
 local function map_pane_keys()
     vim.keymap.set("n", "<CR>", function()
         log_view.select(session)
-    end, { buffer = session.bufs.log, desc = "hgdiff: select commit" })
+    end, { buffer = session.bufs.log, desc = "hg-diff: select commit" })
 
     vim.keymap.set("n", "<CR>", function()
         files_view.select(session)
-    end, { buffer = session.bufs.files, desc = "hgdiff: show file diff / fold directory" })
+    end, { buffer = session.bufs.files, desc = "hg-diff: show file diff / fold directory" })
 
     vim.keymap.set("n", "R", function()
         M.refresh()
-    end, { buffer = session.bufs.files, desc = "hgdiff: refresh" })
+    end, { buffer = session.bufs.files, desc = "hg-diff: refresh" })
 
     vim.keymap.set("n", "u", function()
         session.show_untracked = not session.show_untracked
         files_view.render(session)
-    end, { buffer = session.bufs.files, desc = "hgdiff: toggle untracked files" })
+    end, { buffer = session.bufs.files, desc = "hg-diff: toggle untracked files" })
 end
 
 local function create_session(root)
     local bufs = {
-        log = buffers.scratch("hgdiff-log", "log"),
-        files = buffers.scratch("hgdiff-files", "files"),
-        diff_old = buffers.scratch("hgdiff-diff", "diff_old"),
-        diff = buffers.scratch("hgdiff-diff", "diff"),
-        message = buffers.scratch("hgdiff-message", "message"),
+        log = buffers.scratch("hg-diff-log", "log"),
+        files = buffers.scratch("hg-diff-files", "files"),
+        diff_old = buffers.scratch("hg-diff-diff", "diff_old"),
+        diff = buffers.scratch("hg-diff-diff", "diff"),
+        message = buffers.scratch("hg-diff-message", "message"),
     }
     local wins, err = layout.create(bufs)
     if not wins then
@@ -94,7 +98,7 @@ local function create_session(root)
                 vim.api.nvim_buf_delete(buf, { force = true })
             end
         end
-        vim.notify("hgdiff: the window is too small to open (" .. err .. ")", vim.log.levels.ERROR)
+        vim.notify("hg-diff: the window is too small to open (" .. err .. ")", vim.log.levels.ERROR)
         return false
     end
 
@@ -106,7 +110,7 @@ local function create_session(root)
         source = {},
         show_untracked = false,
         log_rows = {},
-        log_colors = require("hgdiff.colors").new_state(),
+        log_colors = require("hg-diff.colors").new_state(),
         file_rows = {},
         files_data = {},
         file_stats = nil,
@@ -136,7 +140,7 @@ local function create_session(root)
         end,
     })
 
-    -- Closing any one of the windows closes hgdiff as a whole: without one of them it would be
+    -- Closing any one of the windows closes hg-diff as a whole: without one of them it would be
     -- a broken layout that later answers could not be drawn in.
     vim.api.nvim_create_autocmd("WinClosed", {
         group = augroup,
@@ -155,7 +159,7 @@ local function create_session(root)
     })
 
     -- The tab can be closed in ways other than q (:tabclose, :q on the last window, ...),
-    -- and the global options hgdiff changed must be restored whichever way it happens.
+    -- and the global options hg-diff changed must be restored whichever way it happens.
     vim.api.nvim_create_autocmd("TabClosed", {
         group = augroup,
         callback = function()
@@ -173,7 +177,8 @@ local function find_root()
     -- Only a normal file buffer has a path worth looking at: terminals, oil://, fugitive://
     -- and similar buffers have names that are not paths (vim.fs would raise on them).
     if not vim.uv.cwd() then
-        return nil, "the current directory no longer exists (it was deleted or moved): `:cd` somewhere valid"
+        return nil,
+            "the current directory no longer exists (it was deleted or moved): `:cd` somewhere valid"
     end
     local buf = vim.api.nvim_get_current_buf()
     local name = vim.api.nvim_buf_get_name(buf)
@@ -187,7 +192,8 @@ local function find_root()
         end
     end
     if not vim.uv.cwd() then
-        return nil, "the current directory no longer exists (it was deleted or moved): `:cd` somewhere valid"
+        return nil,
+            "the current directory no longer exists (it was deleted or moved): `:cd` somewhere valid"
     end
     return hg.root(vim.fn.getcwd())
 end
@@ -213,13 +219,16 @@ function M.open()
     end
 
     if not hg.is_available() then
-        vim.notify("hgdiff: the hg executable was not found in PATH", vim.log.levels.ERROR)
+        vim.notify("hg-diff: the hg executable was not found in PATH", vim.log.levels.ERROR)
         return
     end
 
     local root, problem = find_root()
     if not root then
-        vim.notify("hgdiff: " .. (problem or "not inside a Mercurial repository"), vim.log.levels.WARN)
+        vim.notify(
+            "hg-diff: " .. (problem or "not inside a Mercurial repository"),
+            vim.log.levels.WARN
+        )
         return
     end
 
@@ -244,7 +253,7 @@ function M.close()
     end
 end
 
--- Opens hgdiff, or closes it when already inside its tab.
+-- Opens hg-diff, or closes it when already inside its tab.
 function M.toggle()
     if is_open() and vim.api.nvim_get_current_tabpage() == session.tab then
         M.close()

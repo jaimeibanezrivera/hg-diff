@@ -1,5 +1,5 @@
 local t = require("harness")
-local tree = require("hgdiff.tree")
+local tree = require("hg-diff.tree")
 
 local describe, it, eq = t.describe, t.it, t.eq
 
@@ -22,19 +22,29 @@ describe("tree", function()
     end)
 
     it("shows a file at the top level", function()
-        eq({ { kind = "file", depth = 0, name = "a.lua", path = "a.lua", status = "M" } },
-            tree.nodes({ file("M", "a.lua") }))
+        eq(
+            { { kind = "file", depth = 0, name = "a.lua", path = "a.lua", status = "M" } },
+            tree.nodes({ file("M", "a.lua") })
+        )
     end)
 
     it("puts directories before files and sorts both without regard to case", function()
-        eq({
-            "0 dir docs",
-            "1 file y.md",
-            "0 dir Src",
-            "1 file x.lua",
-            "0 file A.txt",
-            "0 file b.txt",
-        }, outline({ file("M", "b.txt"), file("M", "A.txt"), file("M", "Src/x.lua"), file("M", "docs/y.md") }))
+        eq(
+            {
+                "0 dir docs",
+                "1 file y.md",
+                "0 dir Src",
+                "1 file x.lua",
+                "0 file A.txt",
+                "0 file b.txt",
+            },
+            outline({
+                file("M", "b.txt"),
+                file("M", "A.txt"),
+                file("M", "Src/x.lua"),
+                file("M", "docs/y.md"),
+            })
+        )
     end)
 
     it("orders names that only differ in case the same way every time", function()
@@ -52,11 +62,17 @@ describe("tree", function()
     end)
 
     it("folds a chain of directories with a single child into one", function()
-        eq({
-            "0 dir src/components/ui",
-            "1 file button.js",
-            "1 file card.css",
-        }, outline({ file("A", "src/components/ui/button.js"), file("A", "src/components/ui/card.css") }))
+        eq(
+            {
+                "0 dir src/components/ui",
+                "1 file button.js",
+                "1 file card.css",
+            },
+            outline({
+                file("A", "src/components/ui/button.js"),
+                file("A", "src/components/ui/card.css"),
+            })
+        )
     end)
 
     it("keeps the folded directory's full path", function()
@@ -86,11 +102,17 @@ describe("tree", function()
     end)
 
     it("does not fold the top level into a directory that has siblings", function()
-        eq({ "0 dir docs", "1 file x.md", "0 file top.txt" }, outline({ file("M", "docs/x.md"), file("M", "top.txt") }))
+        eq(
+            { "0 dir docs", "1 file x.md", "0 file top.txt" },
+            outline({ file("M", "docs/x.md"), file("M", "top.txt") })
+        )
     end)
 
     it("hides the content of a collapsed directory and says it is collapsed", function()
-        local nodes = tree.nodes({ file("M", "src/lib/util.py"), file("M", "src/main.lua") }, { src = true })
+        local nodes = tree.nodes(
+            { file("M", "src/lib/util.py"), file("M", "src/main.lua") },
+            { src = true }
+        )
         eq(1, #nodes)
         eq("dir", nodes[1].kind)
         eq(true, nodes[1].collapsed)
@@ -98,7 +120,10 @@ describe("tree", function()
 
     it("collapses a folded directory by its full path", function()
         local files = { file("A", "src/components/ui/button.js"), file("M", "README.md") }
-        eq({ "0 dir src/components/ui", "0 file README.md" }, outline(files, { ["src/components/ui"] = true }))
+        eq(
+            { "0 dir src/components/ui", "0 file README.md" },
+            outline(files, { ["src/components/ui"] = true })
+        )
     end)
 
     it("keeps the other directories open when one is collapsed", function()

@@ -1,0 +1,156 @@
+*hg-diff.txt*  hg-diff: a read-only Mercurial diff viewer                  *hg-diff*
+
+hg-diff shows the files changed in your Mercurial repository, its commit log
+as a graph with topics, and a side-by-side diff with syntax highlighting.
+It only runs `hg` commands that read: it never changes your working copy or
+history.
+
+==============================================================================
+CONTENTS                                                      *hg-diff-contents*
+
+    1. Requirements ........................................ |hg-diff-requirements|
+    2. Usage ............................................... |hg-diff-usage|
+    3. Keys ................................................ |hg-diff-keys|
+    4. The diff ............................................ |hg-diff-diff|
+    5. Setup ............................................... |hg-diff-setup|
+    6. Highlights .......................................... |hg-diff-highlights|
+    7. Statusline .......................................... |hg-diff-statusline|
+    8. Health .............................................. |hg-diff-health|
+
+==============================================================================
+1. REQUIREMENTS                                            *hg-diff-requirements*
+
+- Neovim 0.10 or newer
+- `hg` on your |$PATH|
+- A window of at least 80 columns by 18 lines
+
+Nothing needs configuring: |hg-diff-setup| is optional.
+
+==============================================================================
+2. USAGE                                                          *hg-diff-usage*
+
+                                                                      *:HgDiff*
+:HgDiff                 Open hg-diff for the repository of the current file (or
+                        of the working directory), or close it if it is open.
+
+The Lua API is the same:
+>lua
+    require("hg-diff").open()
+    require("hg-diff").close()
+    require("hg-diff").toggle()
+<
+hg-diff opens in a new tab with five panes: the changed files, the commit
+log, the old version ("Before"), the new version ("After") and the message of
+the selected commit. The first line of the log is the working copy; it is
+selected when hg-diff opens and its first changed file is shown.
+
+Closing any one of the windows closes all of hg-diff.
+
+==============================================================================
+3. KEYS                                                            *hg-diff-keys*
+
+<Tab>       any pane   Move to the next pane.
+<CR>        Commits    Show this commit's files; its first file opens.
+<CR>        Files      Open the file, or fold/unfold a directory.
+u           Files      Show or hide untracked files.
+R           Files      Reload the log, the files and the diff.
+q           any pane   Close hg-diff.
+
+In the two diff panes the usual Neovim keys work: |]c| and |[c| move between
+changes, |zo| and |zc| open and close the folded unchanged parts.
+
+==============================================================================
+4. THE DIFF                                                        *hg-diff-diff*
+
+The old version is on the left and the new one on the right, in Neovim's own
+|diff-mode|, so both sides are real buffers with syntax highlighting:
+treesitter when a parser for the language is installed, Vim's regular syntax
+files otherwise.
+
+- The old side is the file in the commit's first parent, or in the parent of
+  the working copy. A renamed file is compared with the file it came from.
+- The new side of the working copy is a read-only copy of the file on disk.
+- A binary file, a file of more than about 2 MB, or a file that cannot be read
+  shows a short message instead of a diff.
+- Next to each file the Files pane shows how many lines it added and removed
+  (`+N -M`), and each directory shows the total.
+
+==============================================================================
+5. SETUP                                                          *hg-diff-setup*
+
+Everything is optional. To change something, call setup() before using
+hg-diff:
+>lua
+    require("hg-diff").setup({
+      icons = true,
+    })
+<
+                                                              *hg-diff-icons*
+icons   boolean, default `true`
+        Show Nerd Font icons next to files. Set to `false` for plain text.
+        Per-filetype icons are used when nvim-web-devicons or mini.icons is
+        installed.
+
+==============================================================================
+6. HIGHLIGHTS                                                *hg-diff-highlights*
+
+All groups are defined with `default`, so a colourscheme or your config can
+override any of them, e.g. in a |ColorScheme| autocommand:
+>lua
+    vim.api.nvim_create_autocmd("ColorScheme", {
+      callback = function()
+        vim.api.nvim_set_hl(0, "HgDiffLogNeutral", { fg = "#ffffff" })
+      end,
+    })
+<
+The commit graph is coloured by what a commit belongs to: one colour per topic,
+one per named branch, grey for secret commits and a neutral light grey for the
+rest. The author and the `[topic]` tag use the colour of their commit. The
+colours have variants for dark and light backgrounds and follow 'background'.
+
+HgDiffLogNeutral        commits that belong to no topic or branch
+HgDiffLogSecret         secret commits
+HgDiffLogRev            revision numbers
+HgDiffLogGraph          graph lanes whose commit is not on the loaded page
+HgDiffLogCurrent        the checked-out commit and the working copy line
+HgDiffLogPurple, HgDiffLogOrange, ...   the palette for topics and branches
+HgDiffTitleActive       the title of the focused pane
+HgDiffTitleInactive     the titles of the other panes
+HgDiffStatusModified, HgDiffStatusAdded, HgDiffStatusRemoved,
+HgDiffStatusMissing, HgDiffStatusUntracked      file status letters
+HgDiffDiffAdded, HgDiffDiffRemoved      the `+N` and `-N` line counts
+HgDiffDiffBinary        `bin`, shown for binary files
+HgDiffDirectory         directories in the file list
+HgDiffFileIcon          the generic file icon
+HgDiffDiffOnlyBefore    lines that only exist in the Before pane
+HgDiffDiffFiller        the filler that stands in for missing lines
+
+The side-by-side diff otherwise uses your colourscheme's |hl-DiffAdd|,
+|hl-DiffChange|, |hl-DiffDelete| and |hl-DiffText|.
+
+==============================================================================
+7. STATUSLINE                                                *hg-diff-statusline*
+
+hg-diff draws the title of each pane in its 'winbar', so a statusline there is
+only noise. The buffers have the filetypes `hg-diff-files`, `hg-diff-log`,
+`hg-diff-diff` (both sides of the diff) and `hg-diff-message`. For lualine:
+>lua
+    require("lualine").setup({
+      options = {
+        disabled_filetypes = {
+          statusline = { "hg-diff-files", "hg-diff-log", "hg-diff-diff", "hg-diff-message" },
+        },
+      },
+    })
+<
+==============================================================================
+8. HEALTH                                                        *hg-diff-health*
+
+>vim
+    :checkhealth hg-diff
+<
+reports the Neovim version, whether `hg` is on your |$PATH|, whether the
+current directory is inside a Mercurial repository, and whether an icon plugin
+is installed.
+
+ vim:tw=78:ts=8:ft=help:norl:

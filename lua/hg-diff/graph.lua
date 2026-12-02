@@ -4,7 +4,7 @@
 local M = {}
 
 -- Lanes whose commit is above the loaded page have no known colour.
-local UNKNOWN = "HgdiffLogGraph"
+local UNKNOWN = "HgDiffLogGraph"
 
 local State = {}
 State.__index = State

@@ -41,3 +41,14 @@ jobs:
 
       - name: Run the tests
         run: make test
+
+  format:
+    name: format (stylua)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # The version is pinned so that the check does not change under a pull request; the
+      # settings are in .stylua.toml. To fix a failure locally: make format
+      - name: Check formatting
+        run: npx --yes @johnnymorganz/stylua-bin@2.6.0 --check lua plugin tests

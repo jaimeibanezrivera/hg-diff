@@ -3,7 +3,7 @@
 See what changed in your Mercurial repository, without leaving Neovim: your changed files, your
 recent commits, and a side-by-side diff with proper syntax highlighting.
 
-![hgdiff: the commit graph with topics, the files changed by a commit, and a side-by-side diff of one of them](assets/screenshot.png)
+![hg-diff: the commit graph with topics, the files changed by a commit, and a side-by-side diff of one of them](assets/screenshot.png)
 
 ## Why this exists
 
@@ -59,7 +59,7 @@ use "jaimeibanezrivera/hg-diff"                     -- packer.nvim
 vim.pack.add({ "https://github.com/jaimeibanezrivera/hg-diff" })  -- Neovim 0.12+
 ```
 
-If something doesn't work, run `:checkhealth hgdiff`. It tells you whether `hg` was found and
+If something doesn't work, run `:checkhealth hg-diff`. It tells you whether `hg` was found and
 whether you are inside a repository.
 
 ## Using it
@@ -76,7 +76,7 @@ list on the left, or pick a commit from the log below it to see that commit inst
 | `<CR>`  | Files   | Open this file, or fold/unfold a folder        |
 | `u`     | Files   | Show or hide untracked files                   |
 | `R`     | Files   | Reload everything                              |
-| `q`     | anywhere | Close hgdiff                                  |
+| `q`     | anywhere | Close hg-diff                                 |
 
 In the diff, the old version is on the left and the new one on the right. Use `]c` and `[c` to jump
 between changes, and `zo` / `zc` to open and close the folded unchanged parts. Next to each file you
@@ -88,14 +88,14 @@ Good to know:
   a diff.
 - Syntax highlighting uses treesitter when you have a parser for the language, and Vim's regular
   syntax files otherwise.
-- The window must be at least 80x18, or hgdiff tells you it is too small.
+- The window must be at least 80x18, or hg-diff tells you it is too small.
 
 ## Settings
 
 All optional. Put this in your config if you want to change something:
 
 ```lua
-require("hgdiff").setup({
+require("hg-diff").setup({
   icons = true, -- Nerd Font icons next to files; set to false for plain text
 })
 ```
@@ -117,34 +117,37 @@ To change a colour, set the highlight group in a `ColorScheme` autocommand:
 ```lua
 vim.api.nvim_create_autocmd("ColorScheme", {
   callback = function()
-    vim.api.nvim_set_hl(0, "HgdiffLogNeutral", { fg = "#ffffff" })
+    vim.api.nvim_set_hl(0, "HgDiffLogNeutral", { fg = "#ffffff" })
   end,
 })
 ```
 
 | Group                       | What it colours                           |
 | --------------------------- | ----------------------------------------- |
-| `HgdiffLogNeutral`          | commits that belong to no topic or branch |
-| `HgdiffLogSecret`           | secret commits                            |
-| `HgdiffLogRev`              | revision numbers                          |
-| `HgdiffLogCurrent`          | the checked-out commit and working copy   |
-| `HgdiffLogPurple`, `HgdiffLogOrange`, ... | the palette for topics and branches |
-| `HgdiffTitleActive` / `HgdiffTitleInactive` | pane titles               |
-| `HgdiffStatusModified` / `Added` / `Removed` / `Missing` / `Untracked` | file status letters |
-| `HgdiffDiffAdded` / `HgdiffDiffRemoved` | the `+N` and `-N` counts        |
-| `HgdiffDirectory`           | folders in the file list                  |
+| `HgDiffLogNeutral`          | commits that belong to no topic or branch |
+| `HgDiffLogSecret`           | secret commits                            |
+| `HgDiffLogRev`              | revision numbers                          |
+| `HgDiffLogGraph`            | graph lanes whose commit is not on the loaded page |
+| `HgDiffLogCurrent`          | the checked-out commit and working copy   |
+| `HgDiffLogPurple`, `HgDiffLogOrange`, ... | the palette for topics and branches |
+| `HgDiffTitleActive` / `HgDiffTitleInactive` | pane titles               |
+| `HgDiffStatusModified` / `Added` / `Removed` / `Missing` / `Untracked` | file status letters |
+| `HgDiffDiffAdded` / `HgDiffDiffRemoved` | the `+N` and `-N` counts        |
+| `HgDiffDirectory`           | folders in the file list                  |
+| `HgDiffDiffOnlyBefore`      | lines that only exist in the Before pane  |
+| `HgDiffDiffFiller`          | the filler standing in for missing lines  |
 
 The side-by-side diff uses your colourscheme's own `Diff*` colours.
 
-**lualine:** hgdiff draws titles at the top of each pane, so you probably want no statusline there:
+**lualine:** hg-diff draws titles at the top of each pane, so you probably want no statusline there:
 
 ```lua
 require("lualine").setup({
-  options = { disabled_filetypes = { statusline = { "hgdiff-files", "hgdiff-log", "hgdiff-diff", "hgdiff-message" } } },
+  options = { disabled_filetypes = { statusline = { "hg-diff-files", "hg-diff-log", "hg-diff-diff", "hg-diff-message" } } },
 })
 ```
 
-From Lua you can also call `require("hgdiff").open()`, `.close()` and `.toggle()`.
+From Lua you can also call `require("hg-diff").open()`, `.close()` and `.toggle()`.
 
 </details>
 

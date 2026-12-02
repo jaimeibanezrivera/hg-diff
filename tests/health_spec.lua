@@ -12,7 +12,7 @@ describe("checkhealth", function()
                 reported = reported + 1
             end
         end
-        local ok, err = pcall(require("hgdiff.health").check)
+        local ok, err = pcall(require("hg-diff.health").check)
         for name, fn in pairs(original) do
             health[name] = fn
         end

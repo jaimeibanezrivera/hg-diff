@@ -1,7 +1,7 @@
 -- Icons for the files pane. Per-filetype icons come from nvim-web-devicons or mini.icons
 -- when one is installed; otherwise generic Nerd Font glyphs are used. All functions return
 -- (icon, highlight_group); icon is nil when icons are disabled.
-local config = require("hgdiff.config")
+local config = require("hg-diff.config")
 
 local M = {}
 
@@ -39,7 +39,8 @@ function M.file(name)
     if p then
         local ok, icon, hl
         if p.kind == "devicons" then
-            ok, icon, hl = pcall(p.mod.get_icon, name, vim.fn.fnamemodify(name, ":e"), { default = true })
+            ok, icon, hl =
+                pcall(p.mod.get_icon, name, vim.fn.fnamemodify(name, ":e"), { default = true })
         else
             ok, icon, hl = pcall(p.mod.get, "file", name)
         end
@@ -47,15 +48,15 @@ function M.file(name)
             return icon, hl
         end
     end
-    return GENERIC_FILE, "HgdiffFileIcon"
+    return GENERIC_FILE, "HgDiffFileIcon"
 end
 
 -- Directory marker. Without icons it is a plain fold arrow.
 function M.directory(open)
     if not config.options.icons then
-        return open and "▾" or "▸", "HgdiffDirectory"
+        return open and "▾" or "▸", "HgDiffDirectory"
     end
-    return open and FOLDER_OPEN or FOLDER_CLOSED, "HgdiffDirectory"
+    return open and FOLDER_OPEN or FOLDER_CLOSED, "HgDiffDirectory"
 end
 
 return M

@@ -5,9 +5,9 @@
 --
 -- It always shows one file at a time. Anything that cannot be shown this way (a binary file, a
 -- file that is too big, a read error) shows a short message instead.
-local hg = require("hgdiff.hg")
-local buffers = require("hgdiff.buffers")
-local layout = require("hgdiff.layout")
+local hg = require("hg-diff.hg")
+local buffers = require("hg-diff.buffers")
+local layout = require("hg-diff.layout")
 
 local M = {}
 
@@ -25,7 +25,8 @@ M.MAX_BYTES = 2 * 1024 * 1024
 -- (an added file has no old side, a removed or missing file has no new side).
 function M.sources(row, source)
     local parent = source.rev and ("p1(" .. source.rev .. ")") or "."
-    local new_ref = source.rev and { rev = tostring(source.rev), path = row.file } or { working = true, path = row.file }
+    local new_ref = source.rev and { rev = tostring(source.rev), path = row.file }
+        or { working = true, path = row.file }
     local old_ref = { rev = parent, path = row.file }
 
     local status = row.status
@@ -42,7 +43,10 @@ end
 
 -- Identifies what is shown, so that showing the same thing again can be skipped.
 function M.key(source, row)
-    return table.concat({ source.rev and tostring(source.rev) or "working copy", row.file, row.status or "" }, "\0")
+    return table.concat(
+        { source.rev and tostring(source.rev) or "working copy", row.file, row.status or "" },
+        "\0"
+    )
 end
 
 -- Whether text looks like a binary file.
@@ -83,8 +87,8 @@ end
 -- backwards in a Before/After view (see colors.lua): lines only in Before get the "deleted"
 -- colour, and the filler that stands in for missing lines is muted on both sides.
 local DIFF_HIGHLIGHT = {
-    diff_old = "DiffAdd:HgdiffDiffOnlyBefore,DiffDelete:HgdiffDiffFiller",
-    diff = "DiffDelete:HgdiffDiffFiller",
+    diff_old = "DiffAdd:HgDiffDiffOnlyBefore,DiffDelete:HgDiffDiffFiller",
+    diff = "DiffDelete:HgDiffDiffFiller",
 }
 
 -- Highlights a buffer as the given language: treesitter when a parser is installed, regex
@@ -188,7 +192,10 @@ function M.show_file(session, row, opts)
             return M.show_message(session, "File too large to show: " .. row.file)
         end
         if error_message then
-            return M.show_message(session, "Could not read " .. row.file .. ": " .. tostring(error_message))
+            return M.show_message(
+                session,
+                "Could not read " .. row.file .. ": " .. tostring(error_message)
+            )
         end
         if M.is_binary(old_text) or M.is_binary(new_text) then
             return M.show_message(session, "Binary file: " .. row.file)
@@ -211,12 +218,20 @@ function M.show_file(session, row, opts)
             done()
         end
     end
-    fetch(session, spec.old, received(function(text)
-        old_text = text
-    end))
-    fetch(session, spec.new, received(function(text)
-        new_text = text
-    end))
+    fetch(
+        session,
+        spec.old,
+        received(function(text)
+            old_text = text
+        end)
+    )
+    fetch(
+        session,
+        spec.new,
+        received(function(text)
+            new_text = text
+        end)
+    )
 end
 
 return M
