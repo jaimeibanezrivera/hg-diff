@@ -73,9 +73,19 @@ local function diff_off(session)
     for _, win in ipairs({ session.wins.diff_old, session.wins.diff }) do
         in_window(win, function()
             vim.cmd("diffoff")
+            vim.wo.winhighlight = ""
+            vim.cmd("setlocal fillchars<")
         end)
     end
 end
+
+-- Per-side diff colours. Neovim's own colouring is relative to the window, which reads
+-- backwards in a Before/After view (see colors.lua): lines only in Before get the "deleted"
+-- colour, and the filler that stands in for missing lines is muted on both sides.
+local DIFF_HIGHLIGHT = {
+    diff_old = "DiffAdd:HgdiffDiffOnlyBefore,DiffDelete:HgdiffDiffFiller",
+    diff = "DiffDelete:HgdiffDiffFiller",
+}
 
 -- Highlights a buffer as the given language: treesitter when a parser is installed, regex
 -- syntax otherwise. Both are reset first, because the buffers are reused for every file.
@@ -122,10 +132,12 @@ local function show_split(session, row, spec, old_text, new_text)
     layout.set_title("diff_old", side_title("Before", spec.old))
     layout.set_title("diff", side_title("After", spec.new))
 
-    for _, win in ipairs({ session.wins.diff_old, session.wins.diff }) do
-        in_window(win, function()
+    for _, pane in ipairs({ "diff_old", "diff" }) do
+        in_window(session.wins[pane], function()
             vim.cmd("normal! gg")
             vim.cmd("diffthis")
+            vim.wo.winhighlight = DIFF_HIGHLIGHT[pane]
+            vim.wo.fillchars = "diff:╱,eob: "
             vim.wo.foldcolumn = "0"
             vim.wo.number = true
             vim.wo.wrap = false

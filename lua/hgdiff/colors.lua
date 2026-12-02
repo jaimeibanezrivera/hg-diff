@@ -75,6 +75,12 @@ function M.define(force)
     -- Revision numbers, and lanes whose commit is not on the loaded page.
     vim.api.nvim_set_hl(0, "HgdiffLogRev", { link = "Comment", default = true })
     vim.api.nvim_set_hl(0, "HgdiffLogGraph", { link = "Comment", default = true })
+    -- Neovim colours a diff relative to each window: a line that only exists on the left is
+    -- "added" there, and the filler that stands in for a line the other side has is "deleted".
+    -- That reads backwards in a Before/After view, so each side maps them (see views/diff.lua):
+    -- a line only in Before is red, a line only in After is green, and filler is just muted.
+    vim.api.nvim_set_hl(0, "HgdiffDiffOnlyBefore", { link = "DiffDelete", default = true })
+    vim.api.nvim_set_hl(0, "HgdiffDiffFiller", { link = "NonText", default = true })
 
     for _, color in ipairs(PALETTE) do
         set(color.name, dark and color.dark or color.light, color.ctermfg)
