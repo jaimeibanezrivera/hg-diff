@@ -3,17 +3,7 @@
 See what changed in your Mercurial repository, without leaving Neovim: your changed files, your
 recent commits, and a side-by-side diff with proper syntax highlighting.
 
-```
-┌ Working copy (3)┬ Before · lua/foo.lua ─┬ After · lua/foo.lua ──┐
-│   lua/          │ local x = 1           │ local x = 2           │
-│ M   foo.lua  +1 │ print(x)              │ print(x)              │
-├ Commits ────────┼───────────────────────┴───────────────────────┤
-│ @ 1234 topic …  │ Message ──────────────────────────────────────│
-│ o 1233 …        │ 1a2b3c4d5e6f  alice  2026-…                   │
-│                 │ fix: handle empty input                       │
-└─────────────────┴───────────────────────────────────────────────┘
-```
-
+![hgdiff showing a commit graph with topics, the changed files, and a side-by-side C++ diff](assets/screenshot.png)
 
 ## Why this exists
 
