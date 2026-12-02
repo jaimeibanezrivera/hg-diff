@@ -1,4 +1,4 @@
-# hgdiff.nvim
+# hg-diff.nvim
 
 See what changed in your Mercurial repository, without leaving Neovim: your changed files, your
 recent commits, and a side-by-side diff with proper syntax highlighting.
@@ -11,9 +11,9 @@ I wanted something simple for Mercurial: a graph I can actually read, topics and
 every commit, and a quick way to jump from one commit to the next and read what changed.
 
 [diffview.nvim](https://github.com/sindrets/diffview.nvim) works with Mercurial and is a great
-tool, and if it already does everything you need, keep using it. hgdiff is the small, focused
-version of one thing I use all the time:
+tool, and if it already does everything you need, keep using it!
 
+The main things that I was looking for in hd-diff are:
 - **A real commit graph.** Branches, merges and topic stacks are drawn as lanes and coloured by
   topic, so you see how the history is shaped. Diffview lists Mercurial history as a flat list in
   date order.
@@ -21,21 +21,6 @@ version of one thing I use all the time:
   are about to commit and browsing older commits is the same view.
 - **Read-only.** It only runs `hg` commands that read, so it is always safe to open.
 
-### Speed
-
-I timed both on a repository of 5,000 commits and 5,000 files (Mercurial 7.0.1, Neovim 0.12.4):
-how long until the first side-by-side diff is on screen. Median of five runs.
-
-| What                                       | hgdiff  | diffview |
-| ------------------------------------------ | ------- | -------- |
-| Open on a working copy with changes        | 0.46 s  | 1.8 s    |
-| Open the history, first commit's diff      | 0.8 s   | 1.5 s    |
-| Move to another commit (average of ten)    | 0.52 s  | **0.26 s** |
-
-So hgdiff opens faster, but **diffview is faster at moving between commits**: hgdiff asks `hg`
-for a commit's file list and then for the file, one after the other, and on this machine each
-`hg` call takes about 0.2 s just to start. Your numbers will differ with your repository and your
-machine, and a small repository makes both feel instant.
 
 ## Requirements
 
