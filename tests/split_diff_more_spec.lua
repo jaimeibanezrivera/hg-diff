@@ -52,9 +52,13 @@ local laststatus_before = vim.o.laststatus
 local function with_session(root, fn)
     ui.open(root)
     local ok, err = pcall(function()
+        -- Both lists must be loaded before a test presses Enter in them.
         wait_for(function()
-            local win = pane("diff")
-            return win ~= nil and vim.api.nvim_buf_line_count((select(2, pane("log")))) > 1
+            local _, log_buf = pane("log")
+            local _, files_buf = pane("files")
+            return log_buf ~= nil
+                and vim.api.nvim_buf_line_count(log_buf) > 1
+                and vim.api.nvim_buf_get_lines(files_buf, 0, 1, false)[1] ~= "Loading..."
         end)
         fn()
     end)

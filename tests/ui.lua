@@ -61,20 +61,31 @@ function M.press(keys)
     vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(keys, true, false, true), "x", false)
 end
 
--- Moves to the first line of a pane that contains the text and presses Enter there.
+-- Moves to the first line of a pane that contains the text and presses Enter there. The lists
+-- fill in asynchronously, so the line is waited for a few seconds.
 function M.enter_on(name, text, opts)
-    local win, buf = M.pane(name)
-    for number, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
-        if line:find(text, 1, not (opts and opts.pattern)) then
-            if not (opts and opts.skip_directories and line:find("/$")) then
-                vim.api.nvim_set_current_win(win)
-                vim.api.nvim_win_set_cursor(win, { number, 0 })
-                M.press("<CR>")
-                return
+    local function find()
+        local win, buf = M.pane(name)
+        if not win then
+            return nil
+        end
+        for number, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
+            if line:find(text, 1, not (opts and opts.pattern)) and not (opts and opts.skip_directories and line:find("/$")) then
+                return win, number
             end
         end
     end
-    error("no line with " .. text .. " in " .. name)
+
+    vim.wait(3000, function()
+        return find() ~= nil
+    end, 20)
+    local win, number = find()
+    if not win then
+        error("no line with " .. text .. " in " .. name)
+    end
+    vim.api.nvim_set_current_win(win)
+    vim.api.nvim_win_set_cursor(win, { number, 0 })
+    M.press("<CR>")
 end
 
 function M.select_file(name)
