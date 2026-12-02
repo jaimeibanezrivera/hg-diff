@@ -1,134 +1,133 @@
 # hgdiff.nvim
 
-[![test](https://github.com/jaimeibanezrivera/hg-diff/actions/workflows/test.yml/badge.svg)](https://github.com/jaimeibanezrivera/hg-diff/actions/workflows/test.yml)
+See what changed in your Mercurial repository, without leaving Neovim: your changed files, your
+recent commits, and a side-by-side diff with proper syntax highlighting.
 
-A read-only [Mercurial](https://www.mercurial-scm.org/) diff viewer for Neovim: changed files,
-the commit log, and a side-by-side diff of the selected file with full syntax highlighting, in a
-dedicated tab. It only runs read-only `hg` commands (`status`, `log`, `diff`, `cat`) and never
-changes your working copy or history.
+![hgdiff: the commit graph with topics, the files changed by a commit, and a side-by-side diff of one of them](assets/screenshot.png)
 
-```
-┌ Working copy (3)┬ Before · lua/foo.lua ─┬ After · lua/foo.lua ──┐
-│   lua/          │ local x = 1           │ local x = 2           │
-│ M   foo.lua  +1 │ print(x)              │ print(x)              │
-├ Commits ────────┼───────────────────────┴───────────────────────┤
-│ @ 1234 topic …  │ Message ──────────────────────────────────────│
-│ o 1233 …        │ 1a2b3c4d5e6f  alice  2026-…                   │
-│                 │ fix: handle empty input                       │
-└─────────────────┴───────────────────────────────────────────────┘
-```
+## Why this exists
 
-- All `hg` calls run asynchronously (`vim.system`), so the UI never blocks.
-- Per-revision data is cached; the log is paged and shows topics and authors.
-- The commit graph is coloured by lane, with the author and topic tag sharing the commit's colour (see below).
-- Changed files are shown as a foldable directory tree with coloured statuses and icons, and
-  the added and removed lines (`+12 -3`) of each file and, in total, of each directory.
-- Untracked files are scanned lazily and can be toggled on demand.
-- The diff opens in Neovim's own diff mode, like diffview: real buffers with treesitter (or
-  regex) syntax highlighting, and the colours of your colourscheme's `Diff*` groups.
-- Plain splits: normal window movement and other plugins keep working.
+I wanted something simple for Mercurial: a graph I can actually read, topics and authors next to
+every commit, and a quick way to jump from one commit to the next and read what changed.
+
+[diffview.nvim](https://github.com/sindrets/diffview.nvim) works with Mercurial and is a great
+tool, and if it already does everything you need, keep using it. hgdiff is the small, focused
+version of one thing I use all the time:
+
+- **A real commit graph.** Branches, merges and topic stacks are drawn as lanes and coloured by
+  topic, so you see how the history is shaped. Diffview lists Mercurial history as a flat list in
+  date order.
+- **Everything in one tab.** The working copy is the first line of the log, so reviewing what you
+  are about to commit and browsing older commits is the same view.
+- **Read-only.** It only runs `hg` commands that read, so it is always safe to open.
+
+### Speed
+
+I timed both on a repository of 5,000 commits and 5,000 files (Mercurial 7.0.1, Neovim 0.12.4):
+how long until the first side-by-side diff is on screen. Median of five runs.
+
+| What                                       | hgdiff  | diffview |
+| ------------------------------------------ | ------- | -------- |
+| Open on a working copy with changes        | 0.46 s  | 1.8 s    |
+| Open the history, first commit's diff      | 0.8 s   | 1.5 s    |
+| Move to another commit (average of ten)    | 0.52 s  | **0.26 s** |
+
+So hgdiff opens faster, but **diffview is faster at moving between commits**: hgdiff asks `hg`
+for a commit's file list and then for the file, one after the other, and on this machine each
+`hg` call takes about 0.2 s just to start. Your numbers will differ with your repository and your
+machine, and a small repository makes both feel instant.
 
 ## Requirements
 
-- Neovim >= 0.10
+- Neovim 0.10 or newer
 - `hg` on your `PATH`
 - A window of at least 80 columns by 18 lines
 
 ## Installation
 
+There is nothing to configure: install it, then run `:HgDiff` inside a Mercurial repository.
+
 [lazy.nvim](https://github.com/folke/lazy.nvim):
+
+```lua
+{ "jaimeibanezrivera/hg-diff", cmd = "HgDiff" }
+```
+
+To open it with a key as well:
 
 ```lua
 {
   "jaimeibanezrivera/hg-diff",
   cmd = "HgDiff",
-  keys = {
-    { "<leader>hv", function() require("hgdiff").toggle() end, desc = "Mercurial diff viewer (hgdiff)" },
-  },
+  keys = { { "<leader>hd", "<cmd>HgDiff<cr>", desc = "Mercurial diff viewer" } },
 }
 ```
 
-## Usage
+Other plugin managers (no `setup()` call needed):
 
-Run `:HgDiff` (or `require("hgdiff").toggle()`) from inside a Mercurial repository.
+```vim
+Plug 'jaimeibanezrivera/hg-diff'                    " vim-plug
+```
 
-| Key     | Pane    | Action                                    |
-| ------- | ------- | ----------------------------------------- |
-| `<Tab>` | any     | Focus next pane (files → commits → before → after → message) |
-| `q`     | any     | Close hgdiff                              |
-| `<CR>`  | Commits | Show the selected commit's files; its first file opens in the diff |
-| `<CR>`  | Files   | Show a file in the diff, or fold/unfold a directory |
-| `u`     | Files   | Toggle untracked files                    |
-| `R`     | Files   | Reload the log, the files and the diff    |
+```lua
+use "jaimeibanezrivera/hg-diff"                     -- packer.nvim
+vim.pack.add({ "https://github.com/jaimeibanezrivera/hg-diff" })  -- Neovim 0.12+
+```
 
-### The diff
+If something doesn't work, run `:checkhealth hgdiff`. It tells you whether `hg` was found and
+whether you are inside a repository.
 
-Choosing a commit (or the working copy) opens its first changed file, and `<CR>` in the Files
-pane switches to another. The old version is on the left and the new one on the right, in Neovim's
-diff mode, so you can use `]c` and `[c` to move between changes and `zo`/`zc` to open and close the
-folded unchanged parts.
+## Using it
 
-- The old side is the file in the commit's first parent, or in the working copy's parent. A renamed
-  file is compared with the file it was renamed from.
-- The new side of the working copy is a read-only copy of the file on disk; hgdiff never edits it.
-- Highlighting uses treesitter when a parser for the language is installed, and Vim's regex syntax
-  files otherwise.
-- A binary file, a file of more than about 2 MB, or a file that cannot be read shows a short message
-  instead of a diff.
+Run `:HgDiff` from inside a repository. Run it again, or press `q`, to close it.
 
-### Line counts
+You start on the working copy, with its first changed file already open. Pick another file in the
+list on the left, or pick a commit from the log below it to see that commit instead.
 
-The Files pane shows `+N -M` at the right edge of each file and the totals on each directory
-line (also when it is folded). They come from one extra read-only `hg diff --git`, counted
-exactly, and appear a moment after the file list. Details:
+| Key     | Where   | What it does                                   |
+| ------- | ------- | ---------------------------------------------- |
+| `<Tab>` | anywhere | Move to the next pane                         |
+| `<CR>`  | Commits | Show this commit's files (the first one opens) |
+| `<CR>`  | Files   | Open this file, or fold/unfold a folder        |
+| `u`     | Files   | Show or hide untracked files                   |
+| `R`     | Files   | Reload everything                              |
+| `q`     | anywhere | Close hgdiff                                  |
 
-- Binary files show `bin` and are left out of the totals.
-- A pure rename has no changed lines, so it shows no numbers, just like its diff.
-- Untracked and missing files have no diff, so they show no numbers.
-- The numbers are re-laid out when you resize the window, as is the commit log.
+In the diff, the old version is on the left and the new one on the right. Use `]c` and `[c` to jump
+between changes, and `zo` / `zc` to open and close the folded unchanged parts. Next to each file you
+see how many lines it added and removed, and each folder shows the total.
 
-### Configuration
+Good to know:
+
+- A file that is too large (over about 2 MB), binary, or unreadable shows a short message instead of
+  a diff.
+- Syntax highlighting uses treesitter when you have a parser for the language, and Vim's regular
+  syntax files otherwise.
+- The window must be at least 80x18, or hgdiff tells you it is too small.
+
+## Settings
+
+All optional. Put this in your config if you want to change something:
 
 ```lua
 require("hgdiff").setup({
-  icons = true, -- Nerd Font icons in the files pane; false for plain text
+  icons = true, -- Nerd Font icons next to files; set to false for plain text
 })
 ```
 
-Per-filetype icons are used when [nvim-web-devicons](https://github.com/nvim-tree/nvim-web-devicons)
-or [mini.icons](https://github.com/nvim-mini/mini.icons) is installed. Without either, generic
-file and folder glyphs are used, which only need a Nerd Font.
+If you have [nvim-web-devicons](https://github.com/nvim-tree/nvim-web-devicons) or
+[mini.icons](https://github.com/nvim-mini/mini.icons), each file type gets its own icon. Without a
+Nerd Font, set `icons = false`.
 
-### Commit colours
+<details>
+<summary>Colours and other customisation</summary>
 
-Each part of a commit line has its own colour:
+The commit graph is coloured by what each commit belongs to: one colour per topic, one per named
+branch, grey for secret commits and a neutral light grey for everything else. The author and the
+`[topic]` tag use the same colour as their commit. The colours work on dark and light backgrounds
+and switch with `'background'`.
 
-| Part                          | Colour                                  |
-| ----------------------------- | --------------------------------------- |
-| Revision                      | dim (`HgdiffLogRev`)                    |
-| Author and `[topic]` tag      | same as the commit's graph colour       |
-| Graph (nodes, lanes, merges)  | by commit, see below                    |
-| Checked-out commit (`@`)      | revision and message in bold (`HgdiffLogCurrent`) |
-| Working copy line             | bold (`HgdiffLogCurrent`)               |
-
-The graph colour of a commit, and of the lane it continues on, depends on what it is. The phase
-(draft or public) is not coloured: on a feature branch nearly everything is draft, so it says
-little, while topics and branches already group commits by purpose.
-
-| Commit                   | Colour                | Highlight group     |
-| ------------------------ | --------------------- | ------------------- |
-| Topic                    | one colour per topic  | `HgdiffLog<Colour>` |
-| Other named branch       | one colour per branch | `HgdiffLog<Colour>` |
-| Secret                   | dim grey              | `HgdiffLogSecret`   |
-| Anything else (drafts and public commits on `default`) | neutral light grey | `HgdiffLogNeutral` |
-
-Topics and branches take colours from a palette (`HgdiffLogPurple`, `HgdiffLogOrange`, ...)
-in the order they first appear, and keep them while hgdiff is open.
-Lanes whose commit is not on the loaded page use `HgdiffLogGraph`.
-
-Every colour has a variant for dark and for light backgrounds, chosen from `'background'`, and
-they switch when it changes. All groups are defined with `default`, so you can override any of
-them in your colourscheme, or in a `ColorScheme` autocommand in your config:
+To change a colour, set the highlight group in a `ColorScheme` autocommand:
 
 ```lua
 vim.api.nvim_create_autocmd("ColorScheme", {
@@ -138,36 +137,21 @@ vim.api.nvim_create_autocmd("ColorScheme", {
 })
 ```
 
-Changing `'background'` itself redefines the colours, so an override has to be applied again
-afterwards; running it from `OptionSet` for `background` does that.
+| Group                       | What it colours                           |
+| --------------------------- | ----------------------------------------- |
+| `HgdiffLogNeutral`          | commits that belong to no topic or branch |
+| `HgdiffLogSecret`           | secret commits                            |
+| `HgdiffLogRev`              | revision numbers                          |
+| `HgdiffLogCurrent`          | the checked-out commit and working copy   |
+| `HgdiffLogPurple`, `HgdiffLogOrange`, ... | the palette for topics and branches |
+| `HgdiffTitleActive` / `HgdiffTitleInactive` | pane titles               |
+| `HgdiffStatusModified` / `Added` / `Removed` / `Missing` / `Untracked` | file status letters |
+| `HgdiffDiffAdded` / `HgdiffDiffRemoved` | the `+N` and `-N` counts        |
+| `HgdiffDirectory`           | folders in the file list                  |
 
-### Lua API
+The side-by-side diff uses your colourscheme's own `Diff*` colours.
 
-```lua
-require("hgdiff").open()
-require("hgdiff").close()
-require("hgdiff").toggle()
-```
-
-### Highlights
-
-| Group                 | Default link | Used for                 |
-| --------------------- | ------------ | ------------------------ |
-| `HgdiffTitleActive`   | `Title`      | Focused pane's winbar    |
-| `HgdiffTitleInactive` | `Comment`    | Unfocused panes' winbars |
-| `HgdiffStatusModified` / `Added` / `Removed` | `Changed` / `Added` / `Removed` | Status letters in the files pane |
-| `HgdiffStatusMissing` | `WarningMsg` | Missing (`!`) files      |
-| `HgdiffStatusUntracked` | `Comment`  | Untracked files          |
-| `HgdiffDirectory`     | `Directory`  | Directories              |
-| `HgdiffDiffAdded` / `HgdiffDiffRemoved` | `Added` / `Removed` | The `+N` and `-N` line counts |
-| `HgdiffDiffBinary`    | `Comment`    | `bin`, shown for binary files |
-| `HgdiffFileIcon`      | `Normal`     | Generic file icon        |
-
-### Statusline
-
-The panes draw their titles in the winbar. If you use lualine, hide its
-statusline there via the buffer filetypes `hgdiff-files`, `hgdiff-log`,
-`hgdiff-diff` (both sides of the diff) and `hgdiff-message`:
+**lualine:** hgdiff draws titles at the top of each pane, so you probably want no statusline there:
 
 ```lua
 require("lualine").setup({
@@ -175,20 +159,9 @@ require("lualine").setup({
 })
 ```
 
-## Development
+From Lua you can also call `require("hgdiff").open()`, `.close()` and `.toggle()`.
 
-```sh
-make test               # unit tests and integration tests against a real repository
-make test SPEC=graph    # only the specs whose file name contains "graph"
-make repo DIR=/tmp/try  # build a small test repository to try hgdiff by hand
-```
-
-The tests need Neovim 0.10+ and `hg`, and have no other dependencies. They run on every pull
-request; `main` is protected, so changes go in through a pull request. The test repository
-(`scripts/make-test-repo.sh`) has four authors, a named branch and a merge, a rename, public,
-draft and secret commits, nested directories, and a working copy with modified, added,
-removed, missing and untracked files. Set `HGDIFF_TOPIC_EXTENSION` to the path of the evolve
-`topic` extension to add topic commits.
+</details>
 
 ## License
 
