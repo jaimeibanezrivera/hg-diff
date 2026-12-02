@@ -127,12 +127,15 @@ vim.api.nvim_create_autocmd("ColorScheme", {
 | `HgdiffLogNeutral`          | commits that belong to no topic or branch |
 | `HgdiffLogSecret`           | secret commits                            |
 | `HgdiffLogRev`              | revision numbers                          |
+| `HgdiffLogGraph`            | graph lanes whose commit is not on the loaded page |
 | `HgdiffLogCurrent`          | the checked-out commit and working copy   |
 | `HgdiffLogPurple`, `HgdiffLogOrange`, ... | the palette for topics and branches |
 | `HgdiffTitleActive` / `HgdiffTitleInactive` | pane titles               |
 | `HgdiffStatusModified` / `Added` / `Removed` / `Missing` / `Untracked` | file status letters |
 | `HgdiffDiffAdded` / `HgdiffDiffRemoved` | the `+N` and `-N` counts        |
 | `HgdiffDirectory`           | folders in the file list                  |
+| `HgdiffDiffOnlyBefore`      | lines that only exist in the Before pane  |
+| `HgdiffDiffFiller`          | the filler standing in for missing lines  |
 
 The side-by-side diff uses your colourscheme's own `Diff*` colours.
 
