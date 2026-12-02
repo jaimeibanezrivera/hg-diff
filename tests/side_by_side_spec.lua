@@ -1,19 +1,18 @@
--- Integration test of the side-by-side diff: opens the real layout on a real repository and
--- looks at the windows and buffers.
+-- The side-by-side diff on the standard test repository: the layout, the two versions of a
+-- modified, renamed or removed file, highlighting, and closing. Opens the real layout and looks at
+-- the windows and buffers.
 local t = require("harness")
 local hg = require("hgdiff.hg")
 
 local describe, it, eq, truthy = t.describe, t.it, t.eq, t.truthy
 
 if not hg.is_available() then
-    io.stderr:write("skipping split_diff_spec: hg is not installed\n")
+    io.stderr:write("skipping side_by_side_spec: hg is not installed\n")
     return
 end
 
-local script = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h") .. "/scripts/make-test-repo.sh"
-local base = vim.fn.tempname()
-local root = base .. "/repo"
-assert(vim.system({ "bash", script, root }, { text = true }):wait().code == 0, "make-test-repo.sh failed")
+local standard = require("fixtures").standard_repo()
+local root = standard.root
 
 -- More working copy changes: a binary file and a rename with an edit.
 local function hg_run(...)
@@ -155,4 +154,4 @@ describe("closing", function()
 end)
 
 vim.cmd("cd /")
-vim.fn.delete(base, "rf")
+standard.cleanup()

@@ -10,11 +10,8 @@ if not hg.is_available() then
     return
 end
 
-local script = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h") .. "/scripts/make-test-repo.sh"
-local base = vim.fn.tempname()
-local root = base .. "/repo"
-local built = vim.system({ "bash", script, root }, { text = true }):wait()
-assert(built.code == 0, "make-test-repo.sh failed: " .. (built.stderr or ""))
+local standard = require("fixtures").standard_repo()
+local root, base = standard.root, standard.base
 
 local function by_path(files)
     table.sort(files, function(a, b)
@@ -318,4 +315,4 @@ describe("failures", function()
     end)
 end)
 
-vim.fn.delete(base, "rf")
+standard.cleanup()

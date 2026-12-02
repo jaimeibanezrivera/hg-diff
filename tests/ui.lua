@@ -57,6 +57,27 @@ function M.message(text)
     end
 end
 
+-- Opens hgdiff in the repository, waits until the commit and file lists are loaded (a test must
+-- not press Enter in them before), runs fn, and always closes hgdiff again.
+function M.with_session(root, fn)
+    M.open(root)
+    local ok, err = pcall(function()
+        M.wait_for(function()
+            local _, log_buf = M.pane("log")
+            local _, files_buf = M.pane("files")
+            return log_buf ~= nil
+                and vim.api.nvim_buf_line_count(log_buf) > 1
+                and vim.api.nvim_buf_get_lines(files_buf, 0, 1, false)[1] ~= "Loading..."
+        end)
+        fn()
+    end)
+    M.close()
+    vim.cmd("cd /")
+    if not ok then
+        error(err, 0)
+    end
+end
+
 function M.press(keys)
     vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(keys, true, false, true), "x", false)
 end
