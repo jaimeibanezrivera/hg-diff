@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds a small, reproducible Mercurial repository for testing hgdiff.
+# Builds a small, reproducible Mercurial repository for testing hg-diff.
 #
 # It has four authors, a named branch and a merge, a rename, public, draft and secret
 # commits, nested directories, and a working copy with every kind of change: modified,

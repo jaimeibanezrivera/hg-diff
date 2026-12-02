@@ -67,20 +67,20 @@ end
 local function map_pane_keys()
     vim.keymap.set("n", "<CR>", function()
         log_view.select(session)
-    end, { buffer = session.bufs.log, desc = "hgdiff: select commit" })
+    end, { buffer = session.bufs.log, desc = "hg-diff: select commit" })
 
     vim.keymap.set("n", "<CR>", function()
         files_view.select(session)
-    end, { buffer = session.bufs.files, desc = "hgdiff: show file diff / fold directory" })
+    end, { buffer = session.bufs.files, desc = "hg-diff: show file diff / fold directory" })
 
     vim.keymap.set("n", "R", function()
         M.refresh()
-    end, { buffer = session.bufs.files, desc = "hgdiff: refresh" })
+    end, { buffer = session.bufs.files, desc = "hg-diff: refresh" })
 
     vim.keymap.set("n", "u", function()
         session.show_untracked = not session.show_untracked
         files_view.render(session)
-    end, { buffer = session.bufs.files, desc = "hgdiff: toggle untracked files" })
+    end, { buffer = session.bufs.files, desc = "hg-diff: toggle untracked files" })
 end
 
 local function create_session(root)
@@ -98,7 +98,7 @@ local function create_session(root)
                 vim.api.nvim_buf_delete(buf, { force = true })
             end
         end
-        vim.notify("hgdiff: the window is too small to open (" .. err .. ")", vim.log.levels.ERROR)
+        vim.notify("hg-diff: the window is too small to open (" .. err .. ")", vim.log.levels.ERROR)
         return false
     end
 
@@ -219,14 +219,14 @@ function M.open()
     end
 
     if not hg.is_available() then
-        vim.notify("hgdiff: the hg executable was not found in PATH", vim.log.levels.ERROR)
+        vim.notify("hg-diff: the hg executable was not found in PATH", vim.log.levels.ERROR)
         return
     end
 
     local root, problem = find_root()
     if not root then
         vim.notify(
-            "hgdiff: " .. (problem or "not inside a Mercurial repository"),
+            "hg-diff: " .. (problem or "not inside a Mercurial repository"),
             vim.log.levels.WARN
         )
         return

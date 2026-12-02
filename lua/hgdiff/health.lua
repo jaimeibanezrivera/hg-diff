@@ -3,7 +3,7 @@ local M = {}
 
 function M.check()
     local health = vim.health
-    health.start("hgdiff")
+    health.start("hg-diff")
 
     if vim.fn.has("nvim-0.10") == 1 then
         local v = vim.version()

@@ -3,7 +3,7 @@
 See what changed in your Mercurial repository, without leaving Neovim: your changed files, your
 recent commits, and a side-by-side diff with proper syntax highlighting.
 
-![hgdiff: the commit graph with topics, the files changed by a commit, and a side-by-side diff of one of them](assets/screenshot.png)
+![hg-diff: the commit graph with topics, the files changed by a commit, and a side-by-side diff of one of them](assets/screenshot.png)
 
 ## Why this exists
 
@@ -59,6 +59,9 @@ use "jaimeibanezrivera/hg-diff"                     -- packer.nvim
 vim.pack.add({ "https://github.com/jaimeibanezrivera/hg-diff" })  -- Neovim 0.12+
 ```
 
+The plugin is called hg-diff; inside Neovim it uses the shorter name `hgdiff` (the Lua module,
+`:checkhealth hgdiff`, `:help hgdiff` and the `Hgdiff*` highlight groups), and the command is `:HgDiff`.
+
 If something doesn't work, run `:checkhealth hgdiff`. It tells you whether `hg` was found and
 whether you are inside a repository.
 
@@ -76,7 +79,7 @@ list on the left, or pick a commit from the log below it to see that commit inst
 | `<CR>`  | Files   | Open this file, or fold/unfold a folder        |
 | `u`     | Files   | Show or hide untracked files                   |
 | `R`     | Files   | Reload everything                              |
-| `q`     | anywhere | Close hgdiff                                  |
+| `q`     | anywhere | Close hg-diff                                 |
 
 In the diff, the old version is on the left and the new one on the right. Use `]c` and `[c` to jump
 between changes, and `zo` / `zc` to open and close the folded unchanged parts. Next to each file you
@@ -88,7 +91,7 @@ Good to know:
   a diff.
 - Syntax highlighting uses treesitter when you have a parser for the language, and Vim's regular
   syntax files otherwise.
-- The window must be at least 80x18, or hgdiff tells you it is too small.
+- The window must be at least 80x18, or hg-diff tells you it is too small.
 
 ## Settings
 
@@ -139,7 +142,7 @@ vim.api.nvim_create_autocmd("ColorScheme", {
 
 The side-by-side diff uses your colourscheme's own `Diff*` colours.
 
-**lualine:** hgdiff draws titles at the top of each pane, so you probably want no statusline there:
+**lualine:** hg-diff draws titles at the top of each pane, so you probably want no statusline there:
 
 ```lua
 require("lualine").setup({

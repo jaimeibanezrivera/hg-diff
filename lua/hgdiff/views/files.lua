@@ -246,7 +246,7 @@ function M.render(session)
             return
         end
         if not files then
-            vim.notify("hgdiff: " .. err, vim.log.levels.ERROR)
+            vim.notify("hg-diff: " .. err, vim.log.levels.ERROR)
             return
         end
         session.files_data = files

@@ -8,7 +8,7 @@ test:
 format:
 	stylua lua plugin tests
 
-# Build the test repository to try hgdiff by hand: make repo DIR=/tmp/hgdiff-test
+# Build the test repository to try hg-diff by hand: make repo DIR=/tmp/hg-diff-test
 repo:
 	@test -n "$(DIR)" || (echo "usage: make repo DIR=<new directory>" >&2; exit 1)
 	scripts/make-test-repo.sh $(DIR)

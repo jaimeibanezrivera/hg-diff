@@ -47,7 +47,7 @@ function M.render(session)
             return
         end
         if not entries then
-            vim.notify("hgdiff: " .. err, vim.log.levels.ERROR)
+            vim.notify("hg-diff: " .. err, vim.log.levels.ERROR)
             return
         end
         session.log_entries = entries
