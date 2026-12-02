@@ -3,7 +3,7 @@
 See what changed in your Mercurial repository, without leaving Neovim: your changed files, your
 recent commits, and a side-by-side diff with proper syntax highlighting.
 
-![hgdiff showing a commit graph with topics, the changed files, and a side-by-side C++ diff](assets/screenshot.png)
+![hgdiff: the commit graph with topics, the files changed by a commit, and a side-by-side diff of one of them](assets/screenshot.png)
 
 ## Why this exists
 
