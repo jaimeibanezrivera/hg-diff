@@ -1,24 +1,24 @@
--- Helpers for the tests that open the real hgdiff layout: finding panes, reading what they
+-- Helpers for the tests that open the real hg-diff layout: finding panes, reading what they
 -- show, pressing keys in them, and waiting for the asynchronous hg answers.
 local M = {}
 
-local hgdiff = require("hgdiff")
+local hg_diff = require("hg-diff")
 
 function M.open(root)
     vim.o.columns, vim.o.lines = 160, 45
     vim.cmd("cd " .. vim.fn.fnameescape(root))
-    hgdiff.open()
+    hg_diff.open()
 end
 
 function M.close()
-    hgdiff.close()
+    hg_diff.close()
 end
 
 -- The window and buffer of a pane ("files", "log", "diff_old", "diff", "message").
 function M.pane(name)
     for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
         local buf = vim.api.nvim_win_get_buf(win)
-        if vim.b[buf].hgdiff_pane == name then
+        if vim.b[buf].hg_diff_pane == name then
             return win, buf
         end
     end
@@ -57,8 +57,8 @@ function M.message(text)
     end
 end
 
--- Opens hgdiff in the repository, waits until the commit and file lists are loaded (a test must
--- not press Enter in them before), runs fn, and always closes hgdiff again.
+-- Opens hg-diff in the repository, waits until the commit and file lists are loaded (a test must
+-- not press Enter in them before), runs fn, and always closes hg-diff again.
 function M.with_session(root, fn)
     M.open(root)
     local ok, err = pcall(function()

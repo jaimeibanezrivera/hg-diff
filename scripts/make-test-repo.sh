@@ -7,7 +7,7 @@
 #
 # Usage: scripts/make-test-repo.sh <directory that does not hold a repository yet>
 #
-# Topics need the evolve extension. Set HGDIFF_TOPIC_EXTENSION to the path of its `topic`
+# Topics need the evolve extension. Set HG_DIFF_TOPIC_EXTENSION to the path of its `topic`
 # extension (for example ~/.local/share/hg-evolve/hgext3rd/topic) to add two topic commits.
 set -euo pipefail
 
@@ -21,7 +21,7 @@ cd "$dir"
 
 # Ignore the user's own configuration so the result is the same everywhere.
 export HGPLAIN=1 HGRCPATH=
-topic_ext=${HGDIFF_TOPIC_EXTENSION:-}
+topic_ext=${HG_DIFF_TOPIC_EXTENSION:-}
 
 hg init -q
 

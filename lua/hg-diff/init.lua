@@ -1,19 +1,19 @@
 -- Entry point. Owns the session state and wires the panes together.
-local hg = require("hgdiff.hg")
-local layout = require("hgdiff.layout")
-local buffers = require("hgdiff.buffers")
-local log_view = require("hgdiff.views.log")
-local files_view = require("hgdiff.views.files")
-local diff_view = require("hgdiff.views.diff")
-local message_view = require("hgdiff.views.message")
-local config = require("hgdiff.config")
+local hg = require("hg-diff.hg")
+local layout = require("hg-diff.layout")
+local buffers = require("hg-diff.buffers")
+local log_view = require("hg-diff.views.log")
+local files_view = require("hg-diff.views.files")
+local diff_view = require("hg-diff.views.diff")
+local message_view = require("hg-diff.views.message")
+local config = require("hg-diff.config")
 
 local M = {}
 
 M.setup = config.setup
 
 local session = nil
-local augroup = vim.api.nvim_create_augroup("hgdiff_session", { clear = true })
+local augroup = vim.api.nvim_create_augroup("hg_diff_session", { clear = true })
 
 local function is_open()
     return session ~= nil and vim.api.nvim_tabpage_is_valid(session.tab)
@@ -37,10 +37,10 @@ local function cycle_focus(current_win)
 end
 
 local function map_common_keys(buf)
-    vim.keymap.set("n", "q", M.close, { buffer = buf, desc = "Close hgdiff" })
+    vim.keymap.set("n", "q", M.close, { buffer = buf, desc = "Close hg-diff" })
     vim.keymap.set("n", "<Tab>", function()
         cycle_focus(vim.api.nvim_get_current_win())
-    end, { buffer = buf, desc = "Next hgdiff pane" })
+    end, { buffer = buf, desc = "Next hg-diff pane" })
 end
 
 local actions = {}
@@ -85,11 +85,11 @@ end
 
 local function create_session(root)
     local bufs = {
-        log = buffers.scratch("hgdiff-log", "log"),
-        files = buffers.scratch("hgdiff-files", "files"),
-        diff_old = buffers.scratch("hgdiff-diff", "diff_old"),
-        diff = buffers.scratch("hgdiff-diff", "diff"),
-        message = buffers.scratch("hgdiff-message", "message"),
+        log = buffers.scratch("hg-diff-log", "log"),
+        files = buffers.scratch("hg-diff-files", "files"),
+        diff_old = buffers.scratch("hg-diff-diff", "diff_old"),
+        diff = buffers.scratch("hg-diff-diff", "diff"),
+        message = buffers.scratch("hg-diff-message", "message"),
     }
     local wins, err = layout.create(bufs)
     if not wins then
@@ -110,7 +110,7 @@ local function create_session(root)
         source = {},
         show_untracked = false,
         log_rows = {},
-        log_colors = require("hgdiff.colors").new_state(),
+        log_colors = require("hg-diff.colors").new_state(),
         file_rows = {},
         files_data = {},
         file_stats = nil,
@@ -140,7 +140,7 @@ local function create_session(root)
         end,
     })
 
-    -- Closing any one of the windows closes hgdiff as a whole: without one of them it would be
+    -- Closing any one of the windows closes hg-diff as a whole: without one of them it would be
     -- a broken layout that later answers could not be drawn in.
     vim.api.nvim_create_autocmd("WinClosed", {
         group = augroup,
@@ -159,7 +159,7 @@ local function create_session(root)
     })
 
     -- The tab can be closed in ways other than q (:tabclose, :q on the last window, ...),
-    -- and the global options hgdiff changed must be restored whichever way it happens.
+    -- and the global options hg-diff changed must be restored whichever way it happens.
     vim.api.nvim_create_autocmd("TabClosed", {
         group = augroup,
         callback = function()
@@ -253,7 +253,7 @@ function M.close()
     end
 end
 
--- Opens hgdiff, or closes it when already inside its tab.
+-- Opens hg-diff, or closes it when already inside its tab.
 function M.toggle()
     if is_open() and vim.api.nvim_get_current_tabpage() == session.tab then
         M.close()

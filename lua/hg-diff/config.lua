@@ -1,4 +1,4 @@
--- User options. Call require("hgdiff").setup({ ... }) to override the defaults.
+-- User options. Call require("hg-diff").setup({ ... }) to override the defaults.
 local M = {}
 
 M.options = {

@@ -10,13 +10,13 @@ local TITLES =
 local MESSAGE_HEIGHT = 8
 -- Below this size the five panes do not fit: Neovim prints E36 for every split that does not.
 local MIN_COLUMNS, MIN_LINES = 80, 18
-local augroup = vim.api.nvim_create_augroup("hgdiff_layout", { clear = true })
+local augroup = vim.api.nvim_create_augroup("hg_diff_layout", { clear = true })
 
 local active = nil
 
 local function define_highlights()
-    vim.api.nvim_set_hl(0, "HgdiffTitleActive", { link = "Title", default = true })
-    vim.api.nvim_set_hl(0, "HgdiffTitleInactive", { link = "Comment", default = true })
+    vim.api.nvim_set_hl(0, "HgDiffTitleActive", { link = "Title", default = true })
+    vim.api.nvim_set_hl(0, "HgDiffTitleInactive", { link = "Comment", default = true })
 end
 
 local function set_titles(focused)
@@ -24,7 +24,7 @@ local function set_titles(focused)
     for _, name in ipairs(PANES) do
         local win = active.wins[name]
         if vim.api.nvim_win_is_valid(win) then
-            local group = name == focused and "HgdiffTitleActive" or "HgdiffTitleInactive"
+            local group = name == focused and "HgDiffTitleActive" or "HgDiffTitleInactive"
             local text = (active.titles[name] or TITLES[name]):gsub("%%", "%%%%")
             vim.wo[win].winbar = string.format("%%#%s# %s %%*", group, text)
         end

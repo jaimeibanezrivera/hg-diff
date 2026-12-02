@@ -1,5 +1,5 @@
 local t = require("harness")
-local colors = require("hgdiff.colors")
+local colors = require("hg-diff.colors")
 
 local describe, it, eq, truthy = t.describe, t.it, t.eq, t.truthy
 
@@ -14,12 +14,12 @@ end
 describe("commit colours", function()
     it("uses the neutral colour for commits on default, whatever their phase", function()
         local state = colors.new_state()
-        eq("HgdiffLogNeutral", colors.for_commit(state, entry({ phase = "draft" })))
-        eq("HgdiffLogNeutral", colors.for_commit(state, entry({ phase = "public" })))
+        eq("HgDiffLogNeutral", colors.for_commit(state, entry({ phase = "draft" })))
+        eq("HgDiffLogNeutral", colors.for_commit(state, entry({ phase = "public" })))
     end)
 
     it("uses the secret colour for secret commits", function()
-        eq("HgdiffLogSecret", colors.for_commit(colors.new_state(), entry({ phase = "secret" })))
+        eq("HgDiffLogSecret", colors.for_commit(colors.new_state(), entry({ phase = "secret" })))
     end)
 
     it("gives each topic its own colour and keeps it", function()
@@ -34,7 +34,7 @@ describe("commit colours", function()
     it("colours another branch, but a topic wins over the branch", function()
         local state = colors.new_state()
         local branch = colors.for_commit(state, entry({ branch = "stable" }))
-        truthy(branch ~= "HgdiffLogNeutral")
+        truthy(branch ~= "HgDiffLogNeutral")
         local topic = colors.for_commit(state, entry({ branch = "stable", topic = "search" }))
         truthy(topic ~= branch)
     end)
@@ -51,7 +51,7 @@ describe("commit colours", function()
         local state = colors.new_state()
         for i = 1, 80 do
             local group = colors.for_commit(state, entry({ topic = "t" .. i }))
-            truthy(group:match("^HgdiffLog"), "expected a HgdiffLog group, got " .. tostring(group))
+            truthy(group:match("^HgDiffLog"), "expected a HgDiffLog group, got " .. tostring(group))
         end
     end)
 
@@ -73,10 +73,10 @@ describe("commit colours", function()
     it("uses different palette colours on light and dark backgrounds", function()
         vim.o.background = "dark"
         colors.define(true)
-        local dark = vim.api.nvim_get_hl(0, { name = "HgdiffLogPurple" }).fg
+        local dark = vim.api.nvim_get_hl(0, { name = "HgDiffLogPurple" }).fg
         vim.o.background = "light"
         colors.define(true)
-        local light = vim.api.nvim_get_hl(0, { name = "HgdiffLogPurple" }).fg
+        local light = vim.api.nvim_get_hl(0, { name = "HgDiffLogPurple" }).fg
         truthy(dark ~= light)
         vim.o.background = "dark"
     end)

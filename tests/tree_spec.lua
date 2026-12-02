@@ -1,5 +1,5 @@
 local t = require("harness")
-local tree = require("hgdiff.tree")
+local tree = require("hg-diff.tree")
 
 local describe, it, eq = t.describe, t.it, t.eq
 

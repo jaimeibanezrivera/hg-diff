@@ -1,39 +1,39 @@
 -- Top-left pane: files changed in the selected source (working copy or a revision),
 -- shown as a directory tree. Enter on a directory folds it, Enter on a file shows its diff.
-local hg = require("hgdiff.hg")
-local buffers = require("hgdiff.buffers")
-local layout = require("hgdiff.layout")
-local icons = require("hgdiff.icons")
-local tree = require("hgdiff.tree")
-local text_util = require("hgdiff.text")
+local hg = require("hg-diff.hg")
+local buffers = require("hg-diff.buffers")
+local layout = require("hg-diff.layout")
+local icons = require("hg-diff.icons")
+local tree = require("hg-diff.tree")
+local text_util = require("hg-diff.text")
 
 local M = {}
 
-local NAMESPACE = vim.api.nvim_create_namespace("hgdiff_files")
+local NAMESPACE = vim.api.nvim_create_namespace("hg_diff_files")
 
 -- Each render gets a number; answers to older requests are ignored.
 local latest_request = 0
 
 local STATUS_HIGHLIGHTS = {
-    M = "HgdiffStatusModified",
-    A = "HgdiffStatusAdded",
-    R = "HgdiffStatusRemoved",
-    ["!"] = "HgdiffStatusMissing",
-    ["?"] = "HgdiffStatusUntracked",
+    M = "HgDiffStatusModified",
+    A = "HgDiffStatusAdded",
+    R = "HgDiffStatusRemoved",
+    ["!"] = "HgDiffStatusMissing",
+    ["?"] = "HgDiffStatusUntracked",
 }
 
 local function define_highlights()
     local links = {
-        HgdiffStatusModified = "Changed",
-        HgdiffStatusAdded = "Added",
-        HgdiffStatusRemoved = "Removed",
-        HgdiffStatusMissing = "WarningMsg",
-        HgdiffStatusUntracked = "Comment",
-        HgdiffDirectory = "Directory",
-        HgdiffFileIcon = "Normal",
-        HgdiffDiffAdded = "Added",
-        HgdiffDiffRemoved = "Removed",
-        HgdiffDiffBinary = "Comment",
+        HgDiffStatusModified = "Changed",
+        HgDiffStatusAdded = "Added",
+        HgDiffStatusRemoved = "Removed",
+        HgDiffStatusMissing = "WarningMsg",
+        HgDiffStatusUntracked = "Comment",
+        HgDiffDirectory = "Directory",
+        HgDiffFileIcon = "Normal",
+        HgDiffDiffAdded = "Added",
+        HgDiffDiffRemoved = "Removed",
+        HgDiffDiffBinary = "Comment",
     }
     for group, target in pairs(links) do
         vim.api.nvim_set_hl(0, group, { link = target, default = true })
@@ -87,17 +87,17 @@ local function stat_parts(stat)
         return nil
     end
     if stat.binary then
-        return { { "bin", "HgdiffDiffBinary" } }
+        return { { "bin", "HgDiffDiffBinary" } }
     end
     local parts = {}
     if stat.added > 0 then
-        table.insert(parts, { "+" .. stat.added, "HgdiffDiffAdded" })
+        table.insert(parts, { "+" .. stat.added, "HgDiffDiffAdded" })
     end
     if stat.removed > 0 then
         if #parts > 0 then
             table.insert(parts, { " " })
         end
-        table.insert(parts, { "-" .. stat.removed, "HgdiffDiffRemoved" })
+        table.insert(parts, { "-" .. stat.removed, "HgDiffDiffRemoved" })
     end
     return #parts > 0 and parts or nil
 end
@@ -160,7 +160,7 @@ function M.build(files, collapsed, stats, width)
             add_line({
                 { "  " .. indent },
                 { icon .. " ", icon_hl },
-                { node.name .. "/", "HgdiffDirectory" },
+                { node.name .. "/", "HgDiffDirectory" },
             }, { dir = node.path }, stat_parts(totals[node.path]))
         else
             local parts = {
@@ -173,7 +173,7 @@ function M.build(files, collapsed, stats, width)
             end
             table.insert(
                 parts,
-                { node.name, node.status == "?" and "HgdiffStatusUntracked" or nil }
+                { node.name, node.status == "?" and "HgDiffStatusUntracked" or nil }
             )
             add_line(
                 parts,

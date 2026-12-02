@@ -1,7 +1,7 @@
 -- Integration tests: build the repository from scripts/make-test-repo.sh and check the
--- real hg output that hgdiff parses.
+-- real hg output that hg-diff parses.
 local t = require("harness")
-local hg = require("hgdiff.hg")
+local hg = require("hg-diff.hg")
 
 local describe, it, eq, truthy, await = t.describe, t.it, t.eq, t.truthy, t.await
 

@@ -1,7 +1,7 @@
 -- What the diff area shows besides a diff, and how file contents are read: the messages for
 -- clean, binary, huge and unreadable files, accents and line endings, and the diff colours.
 local t = require("harness")
-local hg = require("hgdiff.hg")
+local hg = require("hg-diff.hg")
 local ui = require("ui")
 local fixtures = require("fixtures")
 
@@ -116,13 +116,13 @@ describe("diff colours read the right way round", function()
             wait_for(ui.showing("a.txt"))
             local old, new = pane("diff_old"), pane("diff")
             truthy(
-                vim.wo[old].winhighlight:find("DiffAdd:HgdiffDiffOnlyBefore", 1, true),
+                vim.wo[old].winhighlight:find("DiffAdd:HgDiffDiffOnlyBefore", 1, true),
                 vim.wo[old].winhighlight
             )
-            truthy(vim.wo[old].winhighlight:find("DiffDelete:HgdiffDiffFiller", 1, true))
-            eq("DiffDelete:HgdiffDiffFiller", vim.wo[new].winhighlight)
-            eq("DiffDelete", vim.api.nvim_get_hl(0, { name = "HgdiffDiffOnlyBefore" }).link)
-            eq("NonText", vim.api.nvim_get_hl(0, { name = "HgdiffDiffFiller" }).link)
+            truthy(vim.wo[old].winhighlight:find("DiffDelete:HgDiffDiffFiller", 1, true))
+            eq("DiffDelete:HgDiffDiffFiller", vim.wo[new].winhighlight)
+            eq("DiffDelete", vim.api.nvim_get_hl(0, { name = "HgDiffDiffOnlyBefore" }).link)
+            eq("NonText", vim.api.nvim_get_hl(0, { name = "HgDiffDiffFiller" }).link)
             truthy(vim.wo[old].fillchars:find("diff:╱", 1, true), vim.wo[old].fillchars)
         end)
         repo.cleanup()

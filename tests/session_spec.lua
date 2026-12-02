@@ -1,8 +1,8 @@
--- The hgdiff session as a whole: choosing commits and files, quick successive choices, refresh,
+-- The hg-diff session as a whole: choosing commits and files, quick successive choices, refresh,
 -- cycling and closing the panes, and refusing to open where it cannot. Opens the real layout on
 -- the standard test repository (and on small ones built per test).
 local t = require("harness")
-local hg = require("hgdiff.hg")
+local hg = require("hg-diff.hg")
 local ui = require("ui")
 local fixtures = require("fixtures")
 
@@ -145,13 +145,13 @@ describe("panes", function()
             local visited = {}
             for _ = 1, 5 do
                 ui.press("<Tab>")
-                table.insert(visited, vim.b.hgdiff_pane)
+                table.insert(visited, vim.b.hg_diff_pane)
             end
             eq({ "log", "diff_old", "diff", "message", "files" }, visited)
         end)
     end)
 
-    it("closing one window closes all of hgdiff and restores what it changed", function()
+    it("closing one window closes all of hg-diff and restores what it changed", function()
         ui.open(standard.root)
         wait_for(function()
             local win = pane("diff")
@@ -177,7 +177,7 @@ describe("panes", function()
         vim.notify = function(message)
             notified = message
         end
-        local ok, err = pcall(require("hgdiff").open)
+        local ok, err = pcall(require("hg-diff").open)
         vim.notify = notify
         truthy(ok, tostring(err))
         eq(tabs_before, #vim.api.nvim_list_tabpages(), "no tab was opened")
@@ -193,7 +193,7 @@ describe("panes", function()
         vim.notify = function(message)
             notified = message
         end
-        local ok, err = pcall(require("hgdiff").open)
+        local ok, err = pcall(require("hg-diff").open)
         vim.notify = notify
         truthy(ok, tostring(err))
         eq(tabs_before, #vim.api.nvim_list_tabpages(), "no tab was opened")

@@ -59,10 +59,7 @@ use "jaimeibanezrivera/hg-diff"                     -- packer.nvim
 vim.pack.add({ "https://github.com/jaimeibanezrivera/hg-diff" })  -- Neovim 0.12+
 ```
 
-The plugin is called hg-diff; inside Neovim it uses the shorter name `hgdiff` (the Lua module,
-`:checkhealth hgdiff`, `:help hgdiff` and the `Hgdiff*` highlight groups), and the command is `:HgDiff`.
-
-If something doesn't work, run `:checkhealth hgdiff`. It tells you whether `hg` was found and
+If something doesn't work, run `:checkhealth hg-diff`. It tells you whether `hg` was found and
 whether you are inside a repository.
 
 ## Using it
@@ -98,7 +95,7 @@ Good to know:
 All optional. Put this in your config if you want to change something:
 
 ```lua
-require("hgdiff").setup({
+require("hg-diff").setup({
   icons = true, -- Nerd Font icons next to files; set to false for plain text
 })
 ```
@@ -120,25 +117,25 @@ To change a colour, set the highlight group in a `ColorScheme` autocommand:
 ```lua
 vim.api.nvim_create_autocmd("ColorScheme", {
   callback = function()
-    vim.api.nvim_set_hl(0, "HgdiffLogNeutral", { fg = "#ffffff" })
+    vim.api.nvim_set_hl(0, "HgDiffLogNeutral", { fg = "#ffffff" })
   end,
 })
 ```
 
 | Group                       | What it colours                           |
 | --------------------------- | ----------------------------------------- |
-| `HgdiffLogNeutral`          | commits that belong to no topic or branch |
-| `HgdiffLogSecret`           | secret commits                            |
-| `HgdiffLogRev`              | revision numbers                          |
-| `HgdiffLogGraph`            | graph lanes whose commit is not on the loaded page |
-| `HgdiffLogCurrent`          | the checked-out commit and working copy   |
-| `HgdiffLogPurple`, `HgdiffLogOrange`, ... | the palette for topics and branches |
-| `HgdiffTitleActive` / `HgdiffTitleInactive` | pane titles               |
-| `HgdiffStatusModified` / `Added` / `Removed` / `Missing` / `Untracked` | file status letters |
-| `HgdiffDiffAdded` / `HgdiffDiffRemoved` | the `+N` and `-N` counts        |
-| `HgdiffDirectory`           | folders in the file list                  |
-| `HgdiffDiffOnlyBefore`      | lines that only exist in the Before pane  |
-| `HgdiffDiffFiller`          | the filler standing in for missing lines  |
+| `HgDiffLogNeutral`          | commits that belong to no topic or branch |
+| `HgDiffLogSecret`           | secret commits                            |
+| `HgDiffLogRev`              | revision numbers                          |
+| `HgDiffLogGraph`            | graph lanes whose commit is not on the loaded page |
+| `HgDiffLogCurrent`          | the checked-out commit and working copy   |
+| `HgDiffLogPurple`, `HgDiffLogOrange`, ... | the palette for topics and branches |
+| `HgDiffTitleActive` / `HgDiffTitleInactive` | pane titles               |
+| `HgDiffStatusModified` / `Added` / `Removed` / `Missing` / `Untracked` | file status letters |
+| `HgDiffDiffAdded` / `HgDiffDiffRemoved` | the `+N` and `-N` counts        |
+| `HgDiffDirectory`           | folders in the file list                  |
+| `HgDiffDiffOnlyBefore`      | lines that only exist in the Before pane  |
+| `HgDiffDiffFiller`          | the filler standing in for missing lines  |
 
 The side-by-side diff uses your colourscheme's own `Diff*` colours.
 
@@ -146,11 +143,11 @@ The side-by-side diff uses your colourscheme's own `Diff*` colours.
 
 ```lua
 require("lualine").setup({
-  options = { disabled_filetypes = { statusline = { "hgdiff-files", "hgdiff-log", "hgdiff-diff", "hgdiff-message" } } },
+  options = { disabled_filetypes = { statusline = { "hg-diff-files", "hg-diff-log", "hg-diff-diff", "hg-diff-message" } } },
 })
 ```
 
-From Lua you can also call `require("hgdiff").open()`, `.close()` and `.toggle()`.
+From Lua you can also call `require("hg-diff").open()`, `.close()` and `.toggle()`.
 
 </details>
 

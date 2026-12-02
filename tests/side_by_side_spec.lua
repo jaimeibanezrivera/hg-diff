@@ -2,7 +2,7 @@
 -- modified, renamed or removed file, highlighting, and closing. Opens the real layout and looks at
 -- the windows and buffers.
 local t = require("harness")
-local hg = require("hgdiff.hg")
+local hg = require("hg-diff.hg")
 
 local describe, it, eq, truthy = t.describe, t.it, t.eq, t.truthy
 

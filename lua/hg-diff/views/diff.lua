@@ -5,9 +5,9 @@
 --
 -- It always shows one file at a time. Anything that cannot be shown this way (a binary file, a
 -- file that is too big, a read error) shows a short message instead.
-local hg = require("hgdiff.hg")
-local buffers = require("hgdiff.buffers")
-local layout = require("hgdiff.layout")
+local hg = require("hg-diff.hg")
+local buffers = require("hg-diff.buffers")
+local layout = require("hg-diff.layout")
 
 local M = {}
 
@@ -87,8 +87,8 @@ end
 -- backwards in a Before/After view (see colors.lua): lines only in Before get the "deleted"
 -- colour, and the filler that stands in for missing lines is muted on both sides.
 local DIFF_HIGHLIGHT = {
-    diff_old = "DiffAdd:HgdiffDiffOnlyBefore,DiffDelete:HgdiffDiffFiller",
-    diff = "DiffDelete:HgdiffDiffFiller",
+    diff_old = "DiffAdd:HgDiffDiffOnlyBefore,DiffDelete:HgDiffDiffFiller",
+    diff = "DiffDelete:HgDiffDiffFiller",
 }
 
 -- Highlights a buffer as the given language: treesitter when a parser is installed, regex

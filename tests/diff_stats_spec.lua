@@ -1,5 +1,5 @@
 local t = require("harness")
-local hg = require("hgdiff.hg")
+local hg = require("hg-diff.hg")
 
 local describe, it, eq = t.describe, t.it, t.eq
 

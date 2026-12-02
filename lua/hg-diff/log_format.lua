@@ -4,10 +4,10 @@
 --   731603  jaime    o  message ........ [topic]
 --
 -- Revision and author sit in fixed-width columns on the left, before the graph. The
--- author, the graph and the topic tag share the commit's colour (see hgdiff.colors).
-local colors = require("hgdiff.colors")
-local graph = require("hgdiff.graph")
-local text = require("hgdiff.text")
+-- author, the graph and the topic tag share the commit's colour (see hg-diff.colors).
+local colors = require("hg-diff.colors")
+local graph = require("hg-diff.graph")
+local text = require("hg-diff.text")
 
 local fit, pad = text.fit, text.pad
 
@@ -95,7 +95,7 @@ function M.build(entries, width, color_state, limit)
     end
 
     -- The working copy line is bold, like the checked-out commit below.
-    mark(1, { #blank, #lines[1] }, "HgdiffLogCurrent")
+    mark(1, { #blank, #lines[1] }, "HgDiffLogCurrent")
 
     local lanes = graph.new()
     for _, entry in ipairs(entries) do
@@ -107,7 +107,7 @@ function M.build(entries, width, color_state, limit)
             commits = commits + 1
 
             local group = colors.for_commit(color_state, entry)
-            mark(row, parts.rev, "HgdiffLogRev")
+            mark(row, parts.rev, "HgDiffLogRev")
             mark(row, parts.author, group)
             mark_graph(row, parts.graph_from, lanes:commit(entry.graph, group))
             if parts.tag then
@@ -115,8 +115,8 @@ function M.build(entries, width, color_state, limit)
             end
             -- "@" marks the checked-out commit.
             if entry.graph:find("@", 1, true) then
-                mark(row, parts.rev, "HgdiffLogCurrent")
-                mark(row, parts.message, "HgdiffLogCurrent")
+                mark(row, parts.rev, "HgDiffLogCurrent")
+                mark(row, parts.message, "HgDiffLogCurrent")
             end
         else
             table.insert(lines, blank .. entry.text)

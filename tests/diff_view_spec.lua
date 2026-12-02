@@ -1,6 +1,6 @@
 local t = require("harness")
-local hg = require("hgdiff.hg")
-local diff_view = require("hgdiff.views.diff")
+local hg = require("hg-diff.hg")
+local diff_view = require("hg-diff.views.diff")
 
 local describe, it, eq = t.describe, t.it, t.eq
 

@@ -1,10 +1,10 @@
 local t = require("harness")
-local graph = require("hgdiff.graph")
+local graph = require("hg-diff.graph")
 
 local describe, it, eq = t.describe, t.it, t.eq
 
 -- Ranges are { from, to, group } over bytes, 0-based, `to` exclusive.
-local UNKNOWN = "HgdiffLogGraph"
+local UNKNOWN = "HgDiffLogGraph"
 
 describe("graph lane colouring", function()
     it("colours a node with its commit's group and skips the spaces", function()

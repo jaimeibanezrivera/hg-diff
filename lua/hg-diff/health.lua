@@ -1,4 +1,4 @@
--- :checkhealth hgdiff
+-- :checkhealth hg-diff
 local M = {}
 
 function M.check()
@@ -12,7 +12,7 @@ function M.check()
         health.error("Neovim 0.10 or newer is required")
     end
 
-    local hg = require("hgdiff.hg")
+    local hg = require("hg-diff.hg")
     if hg.is_available() then
         local version = vim.system({ "hg", "--version", "-q" }, { text = true }):wait()
         health.ok(

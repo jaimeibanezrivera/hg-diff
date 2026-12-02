@@ -1,6 +1,6 @@
 local t = require("harness")
-local colors = require("hgdiff.colors")
-local log_format = require("hgdiff.log_format")
+local colors = require("hg-diff.colors")
+local log_format = require("hg-diff.log_format")
 
 local describe, it, eq, truthy = t.describe, t.it, t.eq, t.truthy
 
@@ -145,7 +145,7 @@ end)
 describe("log colours", function()
     it("colours the revision dim", function()
         local _, _, marks = build()
-        truthy(has_mark(marks, 2, 0, 3, "HgdiffLogRev"))
+        truthy(has_mark(marks, 2, 0, 3, "HgDiffLogRev"))
     end)
 
     it("gives the author, the graph node and the tag the same colour", function()
@@ -160,8 +160,8 @@ describe("log colours", function()
 
     it("uses the neutral colour for commits on default", function()
         local _, _, marks = build()
-        truthy(has_mark(marks, 2, 5, 10, "HgdiffLogNeutral"), "author")
-        truthy(has_mark(marks, 2, 12, 13, "HgdiffLogNeutral"), "node")
+        truthy(has_mark(marks, 2, 5, 10, "HgDiffLogNeutral"), "author")
+        truthy(has_mark(marks, 2, 12, 13, "HgDiffLogNeutral"), "node")
     end)
 
     it("colours the lane of an earlier commit on the rows below it", function()
@@ -169,27 +169,27 @@ describe("log colours", function()
         local topic = colors.for_commit(state, commit({ topic = "search" }))
         -- Row 5 is "12   carla  | | o  old": its first "|" belongs to commit 578 (neutral),
         -- and the second one to the lane opened by the connector, which inherits 578's colour.
-        truthy(has_mark(marks, 5, 12, 13, "HgdiffLogNeutral"))
-        truthy(has_mark(marks, 5, 14, 15, "HgdiffLogNeutral"))
-        truthy(topic ~= "HgdiffLogNeutral")
+        truthy(has_mark(marks, 5, 12, 13, "HgDiffLogNeutral"))
+        truthy(has_mark(marks, 5, 14, 15, "HgDiffLogNeutral"))
+        truthy(topic ~= "HgDiffLogNeutral")
     end)
 
     it("makes the working copy line bold", function()
         local lines, _, marks = build()
-        truthy(has_mark(marks, 1, 12, #lines[1], "HgdiffLogCurrent"))
+        truthy(has_mark(marks, 1, 12, #lines[1], "HgDiffLogCurrent"))
     end)
 
     it("makes the checked-out commit's revision and message bold", function()
         local lines, _, marks = build({ commit({ rev = "7", graph = "@  ", desc = "here" }) })
-        truthy(has_mark(marks, 2, 0, 1, "HgdiffLogCurrent"), "revision")
-        truthy(has_mark(marks, 2, #"7  alice  @  ", #lines[2], "HgdiffLogCurrent"), "message")
+        truthy(has_mark(marks, 2, 0, 1, "HgDiffLogCurrent"), "revision")
+        truthy(has_mark(marks, 2, #"7  alice  @  ", #lines[2], "HgDiffLogCurrent"), "message")
     end)
 
     it("does not make other commits bold", function()
         local _, _, marks = build()
         for _, m in ipairs(marks) do
             if m[1] > 1 then
-                truthy(m[4] ~= "HgdiffLogCurrent", "unexpected bold range " .. vim.inspect(m))
+                truthy(m[4] ~= "HgDiffLogCurrent", "unexpected bold range " .. vim.inspect(m))
             end
         end
     end)

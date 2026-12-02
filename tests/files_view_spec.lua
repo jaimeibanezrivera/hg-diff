@@ -1,6 +1,6 @@
 local t = require("harness")
-local config = require("hgdiff.config")
-local files_view = require("hgdiff.views.files")
+local config = require("hg-diff.config")
+local files_view = require("hg-diff.views.files")
 
 local describe, it, eq, truthy = t.describe, t.it, t.eq, t.truthy
 
@@ -8,7 +8,7 @@ local function file(status, path)
     return { status = status, path = path }
 end
 
--- The groups marked on one row, in order, e.g. { "HgdiffStatusAdded" }.
+-- The groups marked on one row, in order, e.g. { "HgDiffStatusAdded" }.
 local function groups_on(marks, row)
     local out = {}
     for _, mark in ipairs(marks) do
@@ -64,22 +64,22 @@ describe("files pane lines", function()
     it("colours the status letter by status", function()
         local _, _, marks = files_view.build(files, {})
         eq(
-            { 3, 0, 1, "HgdiffStatusAdded" },
+            { 3, 0, 1, "HgDiffStatusAdded" },
             vim.tbl_filter(function(m)
                 return m[1] == 3
             end, marks)[1]
         )
-        eq("HgdiffStatusModified", groups_on(marks, 4)[1])
+        eq("HgDiffStatusModified", groups_on(marks, 4)[1])
     end)
 
     it("colours directories", function()
         local _, _, marks = files_view.build(files, {})
-        eq({ "HgdiffDirectory", "HgdiffDirectory" }, groups_on(marks, 1))
+        eq({ "HgDiffDirectory", "HgDiffDirectory" }, groups_on(marks, 1))
     end)
 
     it("dims the name of an untracked file as well as its status", function()
         local _, _, marks = files_view.build({ file("?", "notes.txt") }, {})
-        eq({ "HgdiffStatusUntracked", "HgdiffStatusUntracked" }, groups_on(marks, 1))
+        eq({ "HgDiffStatusUntracked", "HgDiffStatusUntracked" }, groups_on(marks, 1))
     end)
 
     it("folds a directory: a right arrow and no children", function()
@@ -108,7 +108,7 @@ describe("files pane lines", function()
         -- Without an icon plugin (as here) a generic file glyph is used.
         eq("M " .. vim.fn.nr2char(0xf016) .. " a.lua", lines[1])
         truthy(
-            vim.tbl_contains(groups_on(marks, 1), "HgdiffFileIcon"),
+            vim.tbl_contains(groups_on(marks, 1), "HgDiffFileIcon"),
             "the icon should be coloured"
         )
         config.setup({ icons = false })
@@ -213,8 +213,8 @@ describe("files pane line counts", function()
     it("colours the numbers", function()
         local lines, _, marks = files_view.build(files, {}, stats, width)
         local len = #lines[4]
-        truthy(has_mark(marks, 4, len - 5, len - 3, "HgdiffDiffAdded"), "added")
-        truthy(has_mark(marks, 4, len - 2, len, "HgdiffDiffRemoved"), "removed")
+        truthy(has_mark(marks, 4, len - 5, len - 3, "HgDiffDiffAdded"), "added")
+        truthy(has_mark(marks, 4, len - 2, len, "HgDiffDiffRemoved"), "removed")
     end)
 
     it("colours 'bin' as a note, not as an addition", function()
@@ -224,7 +224,7 @@ describe("files pane line counts", function()
             { ["logo.png"] = { binary = true } },
             width
         )
-        truthy(has_mark(marks, 1, #lines[1] - 3, #lines[1], "HgdiffDiffBinary"))
+        truthy(has_mark(marks, 1, #lines[1] - 3, #lines[1], "HgDiffDiffBinary"))
     end)
 
     it("cuts a long file name short so the numbers always fit", function()
@@ -255,7 +255,7 @@ describe("files pane line counts", function()
         local cut = lines[1]:find("…", 1, true) + #"…" - 1
         local coloured_name = false
         for _, m in ipairs(marks) do
-            if m[1] == 1 and m[4] == "HgdiffDirectory" then
+            if m[1] == 1 and m[4] == "HgDiffDirectory" then
                 coloured_name = true
                 truthy(m[3] <= cut, "directory colour runs past the cut: " .. vim.inspect(m))
             end

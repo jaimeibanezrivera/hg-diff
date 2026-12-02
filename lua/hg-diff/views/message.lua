@@ -1,7 +1,7 @@
 -- Bottom-right pane: the selected commit's hash, author, date and message.
 -- Empty for the working copy, which has no commit message yet.
-local hg = require("hgdiff.hg")
-local buffers = require("hgdiff.buffers")
+local hg = require("hg-diff.hg")
+local buffers = require("hg-diff.buffers")
 
 local M = {}
 
